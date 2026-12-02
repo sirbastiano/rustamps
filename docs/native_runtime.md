@@ -68,7 +68,7 @@ project. The oracle manifest defines no Python build backend, console script,
 or wheel configuration; `setup.py` and the Python source-distribution manifest
 are intentionally absent.
 
-## Validated workflow
+## Supported workflow
 
 The native pipeline implements SNAP preparation and StaMPS-compatible Stages
 1–8 for the available single-master workflow:
@@ -81,8 +81,9 @@ rustamps verify --run DATASET --golden GOLDEN_DATASET
 
 Stages write through transactions, so the completion artifact is published
 only after every output for that stage has been written successfully. A rerun
-removes later-stage products before execution, preventing an obsolete success
-marker from surviving changed upstream data. Stage 2 random-reference caches
+removes later-stage products before execution and writes pending state, so
+resume retries the current stage after failure even if its old artifact remains.
+Stage 2 random-reference caches
 include the full baseline vector; Stage 6 checkpoints include all scientific
 inputs. Changed phase, geometry, baselines, dates, selection, or unwrap
 parameters therefore invalidate the affected caches together.

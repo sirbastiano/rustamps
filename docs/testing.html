@@ -44,7 +44,7 @@
         <li><a href="https://github.com/sirbastiano/rustamps">GitHub ↗</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>v0.3.0</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
   <main class="content">
     <div class="breadcrumb">Home / Testing</div>
@@ -65,7 +65,7 @@ rustamps verify --run RUN_COPY --golden GOLDEN_DATASET</code></pre>
     </section>
     <section class="card">
       <h2>Optional oracle checks</h2>
-      <p>The historical implementation is isolated for developer comparison only:</p>
+      <p>The source oracle uses Python 3.12 or newer and its locked development dependencies. The lock includes scientific libraries, plotting, HTTP downloads, and test tools. Install it with uv before comparison.</p>
       <pre><code class="language-bash">make oracle-setup
 make oracle-test</code></pre>
     </section>

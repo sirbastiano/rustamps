@@ -45,7 +45,7 @@
         <li><a href="https://github.com/sirbastiano/rustamps">GitHub ↗</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>v0.3.0</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
 
   <main class="content">
@@ -136,7 +136,12 @@
       </table></div>
       <pre><code class="language-bash">rustamps status --dataset /data/INSAR_20200101
 rustamps run --dataset /data/INSAR_20200101 --start-step 1 --end-step 1</code></pre>
-      <p>Running Stage 1 is the complete metadata preflight: it also parses every baseline file and the full reference geometry. A failed stage does not publish a partial completion artifact.</p>
+      <section class="card">
+      <h2>Acquisition identity</h2>
+      <p>New native prep writes <code>pscands.1.acquisitions</code> beside each phase file. Keep this file when copying prepared inputs. Stage 1 checks its phase-column dates against baseline metadata and rejects duplicate or mismatched acquisitions. Stage 5 requires the same acquisition dates and master date in every patch.</p>
+      <p>Legacy baseline-only inputs retain their original filename order. Their historical phase-column identity requires independent evidence.</p>
+    </section>
+    <p>Running Stage 1 is the complete metadata preflight: it also parses every baseline file and the full reference geometry. A failed stage does not publish a partial completion artifact.</p>
     </section>
 
     <section class="card">

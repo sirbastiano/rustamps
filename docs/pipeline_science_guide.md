@@ -43,6 +43,11 @@ baseline and sensor-geometry check. See [Input data from SNAP](inputs.html).
 
 ## Stage 1: organize the observations
 
+Each phase column refers to a reference–secondary acquisition pair. Current
+SNAP prep records the ordered pairs in `pscands.1.acquisitions`. Stage 1 checks
+them against the baseline dates. Stage 5 checks that all patches have the same
+dates and master before merging them.
+
 **Purpose:** align every candidate’s phase, geometry, date, and baseline.
 
 1. Read candidate row/column, complex phase, longitude/latitude, height, and
@@ -181,9 +186,9 @@ rustamps run --dataset DATASET --start-step 0 --end-step 8
 ```
 
 A positive start stage explicitly reruns from there. Before writing, Rustamps
-removes dependent later products. A patch rerun invalidates merged output; a
-merged rerun removes only later merged products. Every bundle is transactional,
-so a failed stage does not publish a false completion marker.
+invalidates dependent products. Stage 6 keeps the previous Stage 7 estimate for
+feedback. When it does so, it marks Stage 7 pending. Resume recomputes the
+correction for the new unwrapped phase before Stage 8 uses it.
 
 ## Speed and verification
 
@@ -205,7 +210,7 @@ absolute cap. Unwrapped `ph_uw` is never wrapped merely to pass comparison.
 
 ## Supported boundary
 
-The validated end-to-end contract is single-master PS processing. Small
+The supported end-to-end contract is single-master PS processing. Small
 baseline mode, external unwrapping, reference replay, non-native providers,
 Stage 7 atmospheric subtraction, and Stage 8 kriging fail before publication.
 See [Configuration](configuration.html) and

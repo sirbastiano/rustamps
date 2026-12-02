@@ -9,7 +9,8 @@ programs at runtime.
 The `rustamps` 0.3.0 development-channel Conda package installs only the
 compiled Rust command. It does not install or load Python, a system HDF5
 library, SNAPHU, or another external scientific executable. Create a clean
-environment with:
+environment with the commands below. The pending-stage and acquisition-date
+checks described here are in the current source checkout.
 
 ```bash
 conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.3.0
@@ -64,13 +65,10 @@ Always process a copy so the reference inputs remain unchanged:
 export SOURCE_DATASET=/path/to/your_dataset
 export RUN_DATASET=/path/to/run_dataset
 cp -a "$SOURCE_DATASET" "$RUN_DATASET"
-
-rustamps status --dataset "$RUN_DATASET"
-rustamps run --dataset "$RUN_DATASET" --start-step 1 --end-step 8 --dry-run
 ```
 
-On Windows PowerShell, replace the `export` lines with `$env:NAME = 'value'`
-and `cp -a` with `Copy-Item -Recurse`.
+On Windows PowerShell, use `Copy-Item -Recurse $env:SOURCE_DATASET $env:RUN_DATASET`
+and use `$env:RUN_DATASET` in the commands below. Choose a new destination directory.
 
 For a compatible SNAP export that has not yet been converted into patch
 inputs, use the native preparation command first:
@@ -84,9 +82,11 @@ amplitude-dispersion options.
 
 ## Run the pipeline
 
-Run all eight stages with:
+Inspect the prepared patches and preview the stage plan before running it.
 
 ```bash
+rustamps status --dataset "$RUN_DATASET"
+rustamps run --dataset "$RUN_DATASET" --start-step 1 --end-step 8 --dry-run
 rustamps run --dataset "$RUN_DATASET" --start-step 1 --end-step 8
 ```
 

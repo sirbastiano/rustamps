@@ -44,7 +44,7 @@
         <li><a href="https://github.com/sirbastiano/rustamps">GitHub ↗</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>v0.3.0</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
   <main class="content">
     <div class="breadcrumb">Home / Verification</div>
@@ -66,6 +66,12 @@
   --run RUN_COPY --golden GOLDEN_DATASET \
   --profile scientific</code></pre>
       <p>Scientific mode permits only configured bounded numeric outliers with hard maximum-error caps. Exact structural keys remain exact, and wrapping applies only to configured cyclic quantities.</p>
+    </section>
+    <section class="card">
+      <h2>Choose the reference and scope</h2>
+      <p>The native verifier inspects recognized artifacts present in the golden dataset. Select a reference that contains every expected output. Extra run files and keys are outside this comparison.</p>
+      <p><code>--through-stage N</code> limits recognized artifacts to stages through N. <code>--final-products-only</code> excludes root unwrap and smoothing intermediates. Patch artifacts remain in scope.</p>
+      <p>The Python oracle verifier compares selected non-MAT files by content and sparse matrices by dimensions and stored values. Notebook comparisons reject unexpected nonfinite values and zero-magnitude phase mismatches.</p>
     </section>
     <section class="card">
       <h2>Acceptance rule</h2>

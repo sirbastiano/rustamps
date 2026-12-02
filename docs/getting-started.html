@@ -44,7 +44,7 @@
         <li><a href="https://github.com/sirbastiano/rustamps">GitHub ↗</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>v0.3.0</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
   <main class="content">
     <div class="breadcrumb">Home / Getting started</div>
@@ -77,6 +77,12 @@ rustamps status --dataset /path/to/run_dataset</code></pre>
 rustamps run --dataset /path/to/run_dataset \
   --start-step 1 --end-step 8</code></pre>
       <p>Use <span class="code-inline">--start-step 0</span> to resume from existing completion artifacts. Stage 6 also reuses only atomic per-interferogram checkpoints whose scientific fingerprint still matches.</p>
+    </section>
+
+    <section class="card">
+      <h2>Keep resume state with the dataset</h2>
+      <p>A failed or interrupted rerun leaves a <code>.rustamps-stage-N.pending</code> file. Resume retries that stage even if an old output exists. After a Stage 6 rerun, resume recomputes Stage 7 before Stage 8 uses its correction. Keep pending files when copying a run.</p>
+      <p>Run one writer per dataset. The native runner holds a dataset lock during publication.</p>
     </section>
 
     <section class="card">

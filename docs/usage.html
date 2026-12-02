@@ -44,7 +44,7 @@
         <li><a href="https://github.com/sirbastiano/rustamps">GitHub ↗</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>v0.3.0</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
   <main class="content">
     <div class="breadcrumb">Home / Usage</div>
@@ -65,7 +65,7 @@ rustamps run --dataset DATASET --start-step 1 --end-step 8
 rustamps run --dataset DATASET --start-step 0 --end-step 8</code></pre>
       <ul>
         <li>A positive start step recomputes the range and invalidates dependent later artifacts.</li>
-        <li>Start step <span class="code-inline">0</span> resumes from valid completion artifacts.</li>
+        <li>Start step <span class="code-inline">0</span> resumes from existing completion artifacts without a pending rerun.</li>
         <li><span class="code-inline">--cpu-workers N</span> bounds the native Rayon pool; zero uses the available CPU budget.</li>
         <li>Stage 6 resumes matching per-interferogram checkpoints and publishes <span class="code-inline">phuw2.mat</span> only when complete.</li>
       </ul>

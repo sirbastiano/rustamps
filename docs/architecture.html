@@ -44,7 +44,7 @@
         <li><a href="https://github.com/sirbastiano/rustamps">GitHub ↗</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>v0.3.0</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
   <main class="content">
     <div class="breadcrumb">Home / Architecture</div>
@@ -84,6 +84,12 @@
       <h2>Detailed contract</h2>
       <p>See the maintained <a href="https://github.com/sirbastiano/rustamps/blob/HEAD/docs/architecture.md">Architecture Snapshot</a> for scheduling, checkpoint, verification, and oracle boundaries.</p>
     </section>
+    <section class="card">
+      <h2>Stage completion state</h2>
+      <p>The runner combines each completion artifact with its pending state. A failed rerun keeps the pending file so resume retries it. Stage 6 preserves the previous Stage 7 estimate for feedback and marks Stage 7 due for recomputation.</p>
+      <p>The Stage 4 neighbour owner map stores occupied cells. Its memory use follows candidate count instead of the full raster extent.</p>
+    </section>
+
   </main>
 </div>
 </body>

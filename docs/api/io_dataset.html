@@ -50,13 +50,13 @@
         <li><a href="compat_legacy.html">compat.legacy</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>v0.3.0</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
 <main class="content"><div class="breadcrumb">Home / Historical oracle API / io.dataset</div><h1>pystamps.io.dataset</h1>
 <section class="card"><h2>Historical oracle only</h2><p>This source-only Python API is retained for reference reproduction. Production dataset I/O is implemented in Rust.</p></section>
 <section class="card"><h2>Data classes/constants</h2><ul><li>PATCH_PREFIX: <span class="code-inline">"PATCH_"</span></li><li>PATCH_STAGE_ARTIFACTS, MERGED_STAGE_ARTIFACTS</li><li>DatasetLayout(root:Path, patches:list[Path], patch_list_file:Path|None)</li><li>DatasetError(ValueError)</li></ul></section>
-<section class="card"><h2>discover_dataset(root)</h2><p class="api-signature">def discover_dataset(root: str|Path) -> DatasetLayout</p><p>Reads either explicit <span class="code-inline">patch.list</span> or directories with <span class="code-inline">PATCH_</span> prefix.</p></section>
-<section class="card"><h2>infer_patch_stage(patch_dir)</h2><p class="api-signature">def infer_patch_stage(patch_dir: str|Path) -> int</p><p>Returns highest stage number from known stage artifacts for a patch.</p></section>
-<section class="card"><h2>infer_merged_stage(root_dir)</h2><p class="api-signature">def infer_merged_stage(root_dir: str|Path) -> int</p><p>Returns highest merged stage artifact stage for dataset root.</p></section>
-<section class="card"><h2>expected_stage_artifact(stage, scope)</h2><p class="api-signature">def expected_stage_artifact(stage:int, scope:str) -> str|None</p><p>Scope is <span class="code-inline">patch</span> or <span class="code-inline">merged</span>.</p></section>
+<section class="card"><h2>discover_dataset(root)</h2><p class="api-signature">def discover_dataset(root: str | Path) -&gt; DatasetLayout</p><p>Reads either explicit <span class="code-inline">patch.list</span> or directories with <span class="code-inline">PATCH_</span> prefix.</p></section>
+<section class="card"><h2>infer_patch_stage(patch_dir)</h2><p class="api-signature">def infer_patch_stage(patch_dir: str | Path) -&gt; int</p><p>Returns highest stage number from known stage artifacts for a patch.</p></section>
+<section class="card"><h2>infer_merged_stage(root_dir)</h2><p class="api-signature">def infer_merged_stage(root_dir: str | Path) -&gt; int</p><p>Returns highest merged stage artifact stage for dataset root.</p></section>
+<section class="card"><h2>expected_stage_artifact(stage, scope)</h2><p class="api-signature">def expected_stage_artifact(stage: int, scope: str) -&gt; str | None</p><p>Scope is <span class="code-inline">patch</span> or <span class="code-inline">merged</span>.</p></section>
 </main></div></body></html>

@@ -6,6 +6,28 @@ Parity statements refer to the reference run `InSAR_dataset_test`
 
 ## Unreleased
 
+### Oracle dependencies
+
+- Updated the locked oracle packages to anyio 4.16.0, certifi 2026.11.20,
+  filelock 4.3.2, and Pillow 13.0.0. These packages were associated with the
+  56 open GitHub dependency alerts checked during this revision. The lockfile
+  update still requires GitHub to rescan the published branch.
+
+### Dataset integrity
+
+- SNAP prep records phase-column dates. Stage 1 checks them against baselines.
+  Stage 5 rejects patches with different acquisition dates.
+- Failed reruns leave pending state so resume retries old completion artifacts.
+  Stage 6 marks Stage 7 pending before Stage 8 can use its correction.
+- Patch stages reject empty datasets. Stage 4 neighbour filtering stores only
+  occupied cells without allocating the full raster extent.
+- Python oracle prep and archive import stage replacement outputs and preserve
+  prior data on failure. Python verification checks sparse dimensions and file
+  contents. Notebook comparisons flag unexpected nonfinite values and mismatches between
+  zero and nonzero complex phase samples.
+
+Validation results below apply to the earlier parity work.
+
 ### Parity with StaMPS
 
 - **Stage 2 incidence angle.** The mean incidence now follows
@@ -49,13 +71,14 @@ Parity statements refer to the reference run `InSAR_dataset_test`
 - Notebook `05` (SNAP/CDSE preprocessing) stops at a prerequisite gate when SNAP `gpt`, CDSE credentials, `phidown` or
   `sarpyx` are missing; it is not proven here. Stages 6-8 are not covered by any notebook.
 
-### Verified result
+### Earlier PATCH_1 result
 
-On PATCH_1, running Stages 1–5 in Rust from the raw `pscands.1.*` inputs gives
+The earlier PATCH_1 comparison reported that running Stages 1–5 in Rust from the raw `pscands.1.*` inputs gives
 81428 → 80938 → 79227 → 77888 PS, with exact `ix`, `keep_ix`, `ix_weed`,
 `ix_weed2`, `ij`, `xy`, `ph2` and `bp2`. `K_ps` and `coh_ps` still differ by up
 to 1.2e-4, because MATLAB evaluates the topographic fit in single precision.
-Stages 6–8 have not been compared numerically.
+This PATCH_1 comparison ends at Stage 5. Separate Stage 6–8 results and their
+reference datasets are listed in the [scientific audit](scientific_audit.md).
 
 ## 0.3.0
 

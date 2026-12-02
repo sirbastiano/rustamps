@@ -45,11 +45,12 @@ artifacts.
 
 `rustamps-pipeline` discovers the dataset once and dispatches every selected
 stage to `NativeExecutor`. An explicit positive stage range recomputes the
-range. `start_step: 0` is resume mode and reports `skipped_existing` for a
+range. `--start-step 0` is resume mode and reports `skipped_existing` for a
 complete stage.
 
-Before recomputation, downstream products are invalidated so an old success
-marker cannot survive changed upstream data. A stage transaction publishes
+Before recomputation, downstream products are invalidated. Pending state prevents
+resume from accepting the current stage’s old artifact after a failed rerun.
+A stage transaction publishes
 its completion artifact only after all outputs are written successfully.
 
 The normal result statuses are:
@@ -130,3 +131,20 @@ The source Python tree and `oracle/pyproject.toml` exist only to reproduce the
 historical implementation during development. They are not a production
 package, backend, or fallback. Explicit `make oracle-*` targets own those
 workflows; the native binary never imports them.
+
+## Acquisition identity and resume state
+
+New SNAP preparation writes `pscands.1.acquisitions` beside each raw phase
+file. Keep it when copying prepared inputs. Stage 1 checks its column dates
+against baseline metadata. Legacy baseline-only inputs retain filename order
+and cannot prove historical column identity. Stage 5 requires matching dates
+and master dates across patches.
+
+A `.rustamps-stage-N.pending` file marks a failed, interrupted, or invalidated
+stage. Keep pending files with a copied run. Resume retries these stages even
+when old output files exist. The dataset lock `.rustamps-run.lock` prevents
+simultaneous pipeline publication and releases when the process exits.
+
+Stage 6 retains Stage 7 files for feedback and marks Stage 7 pending. Resume
+recomputes Stage 7 before Stage 8 uses that correction. Explicit Stage 8
+execution rejects a pending correction.

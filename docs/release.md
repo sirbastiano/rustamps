@@ -113,8 +113,9 @@ number; do not overwrite an existing artifact.
 
 Authorized uploads publish the exact locally and natively tested artifacts to
 `sirbastiano/label/dev`.
-Windows ARM64 remains experimental on `dev` until its package passes native
-ARM64 CI. Before adding `ANACONDA_API_KEY`, configure the GitHub `anaconda-dev`
+The 0.3.0 development channel has artifacts for all six subdirectories.
+Each new candidate must pass its platform gate, including native ARM64 Windows
+execution, before publication. Before adding `ANACONDA_API_KEY`, configure the GitHub `anaconda-dev`
 environment with a required reviewer, prevent self-review, and restrict its
 deployment rule to release tags. Protect `v*` tags from update or deletion with
 a repository ruleset, and store the key as an environment secret rather than a
@@ -142,3 +143,11 @@ to pull-request or ordinary branch jobs.
 A release remains blocked by a failed Cargo check, an incomplete or stale
 scientific run, an unexpected dynamic library, or an undocumented verifier
 failure.
+
+## Documentation publication
+
+GitHub Pages serves the HTML site from `main` under `/docs`. Revise the HTML
+pages and Markdown guides together, then check local links and source examples.
+A branch push can publish the site through the configured Pages build.
+Historical measurements retain their original scope. A static documentation
+revision supplies no new scientific validation evidence.

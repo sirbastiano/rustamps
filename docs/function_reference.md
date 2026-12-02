@@ -37,7 +37,7 @@ rustamps run --dataset DATASET
 
 The default range is 1–8. A positive start step recomputes the selected range
 and invalidates dependent later products. Start step `0` resumes from existing
-valid completion artifacts. `--cpu-workers 0` uses the available CPU budget.
+completion files. A pending stage runs again even if its old output exists. `--cpu-workers 0` uses the available CPU budget.
 
 ### `rustamps prep snap`
 
@@ -52,12 +52,14 @@ rustamps prep snap --dataset DATASET
   [--force]
 ```
 
+Each prepared patch includes `pscands.1.acquisitions`, which records the date pair for each phase column.
+
 Defaults are amplitude dispersion `0.4`, one range patch, one azimuth patch,
-and 50-pixel overlaps. Existing output is preserved unless `--force` is used.
+and 50-pixel overlaps. Use `--force` to replace an existing target patch directory. Its prior stage outputs are replaced with the new prepared inputs.
 
 ### `rustamps verify`
 
-Compare production artifacts with a golden dataset.
+Compare recognized MAT files found in the golden dataset with the corresponding run files.
 
 ```text
 rustamps verify --run RUN --golden GOLDEN
@@ -81,8 +83,9 @@ rustamps list-legacy --stamps-root /path/to/StaMPS
 ```
 
 `describe-backends` reports the standalone native provider and its runtime
-dependency boundary. `describe-inputs` lists stage contracts. `list-legacy`
-only inventories an existing StaMPS tree; it does not execute its programs.
+dependency boundary. `describe-inputs` lists stage numbers and scopes. With a
+dataset it echoes the Stage 1 target. Use `status` to inspect the actual
+layout. `list-legacy` lists scripts in a StaMPS tree.
 
 ## Runtime configuration
 

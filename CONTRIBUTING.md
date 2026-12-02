@@ -29,3 +29,15 @@ oracle tooling. They are not part of production setup or deployment.
 
 Default model is short-lived feature branches with one purpose per branch.
 Merge after passing quality checks and audit gates.
+
+## Documentation and dependencies
+
+Check CLI examples against `crates/rustamps-cli/src/` and configuration fields
+against `crates/rustamps-pipeline/src/config*`. Update Markdown guides and HTML
+pages together. Preserve the date and scope of historical measurements. Record
+new behavior under Unreleased and state which checks ran.
+
+The Cargo lockfile covers the native runtime. `oracle/uv.lock` covers the
+optional Python development environment. Resolve dependency updates with the
+package manager and retain package hashes. Dependency resolution and static
+checks alone do not establish numerical parity.

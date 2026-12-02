@@ -50,12 +50,12 @@
         <li><a href="compat_legacy.html">compat.legacy</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>v0.3.0</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
 <main class="content"><div class="breadcrumb">Home / Historical oracle API / pipeline.stages</div><h1>pystamps.pipeline.stages</h1>
 <section class="card"><h2>Historical oracle only</h2><p>These Python orchestration types are retained for reference reproduction and are not a production API.</p></section>
 <section class="card"><h2>Public classes</h2><ul><li>StageDef(stage_id:int, name:str, scope:str)</li><li>StageExecutionError(RuntimeError)</li></ul></section>
 <section class="card"><h2>Data</h2><ul><li>STAGE_DEFS</li><li>PATCH_STAGE_BUNDLES</li><li>MERGED_STAGE_BUNDLES</li></ul></section>
-<section class="card"><h2>run_pipeline(context)</h2><p class="api-signature">def run_pipeline(context: PipelineContext) -> PipelineReport</p><p>Dispatches selected stages (range <span class="code-inline">start_step..end_step</span>) across discovered patches and merged scope.</p><p><strong>Exceptions</strong>: Stage failures are captured as report items, not raised.</p><p><strong>Side effects</strong>: writes stage artifacts through delegated functions.</p></section>
+<section class="card"><h2>run_pipeline(context)</h2><p class="api-signature">def run_pipeline(context: PipelineContext) -&gt; PipelineReport</p><p>Dispatches selected stages (range <span class="code-inline">start_step..end_step</span>) across discovered patches and merged scope.</p><p><strong>Exceptions</strong>: Stage failures are captured as report items, not raised.</p><p><strong>Side effects</strong>: writes stage artifacts through delegated functions.</p></section>
 <section class="card"><h2>Stage mapping</h2><p>Stage 1-5 are patch scope, stage 6-8 are merged scope. Stage-5 additionally runs merged promotion within range.</p></section>
 </main></div></body></html>

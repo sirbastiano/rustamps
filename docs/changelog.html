@@ -47,7 +47,7 @@
         <li><a href="https://github.com/sirbastiano/rustamps">GitHub ↗</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>v0.3.0</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
 
   <main class="content">
@@ -61,6 +61,19 @@
     <span class="code-inline">c159eb8</span>.</p>
 
     <h2>Unreleased</h2>
+
+    <h3>Python oracle dependencies</h3>
+    <p>The oracle now locks anyio 4.16.0, certifi 2026.11.20, filelock 4.3.2,
+    and Pillow 13.0.0. These updates address the advisory ranges reported for
+    the earlier lockfile.</p>
+
+    <h3>Dataset integrity and resume</h3>
+    <ul>
+      <li>Record phase-column acquisition dates during native prep. Check baseline identity and cross-patch dates before processing.</li>
+      <li>Retry failed reruns despite old output files. Recompute Stage 7 after a Stage 6 rerun and reject empty patch-stage runs.</li>
+      <li>Use sparse neighbour ownership in Stage 4.</li>
+      <li>Stage Python prep and archive replacements before publication. Compare non-MAT file content, sparse dimensions, and invalid notebook phase values.</li>
+    </ul>
 
     <h3>Parity with StaMPS</h3>
     <ul>
@@ -135,8 +148,7 @@
     <span class="code-inline">xy</span>, <span class="code-inline">ph2</span> and
     <span class="code-inline">bp2</span>. <span class="code-inline">K_ps</span>
     and <span class="code-inline">coh_ps</span> still differ by up to 1.2e-4,
-    because MATLAB evaluates the topographic fit in single precision. Stages 6–8
-    have not been compared numerically.</p>
+    because MATLAB evaluates the topographic fit in single precision. This PATCH_1 comparison ends at Stage 5. See the <a href="scientific_audit.md">scientific audit</a> for separate Stage 6–8 results and the reference used in each comparison.</p>
 
     <h2>0.3.0</h2>
     <ul>

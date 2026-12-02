@@ -41,7 +41,11 @@ The retained Python tree and `oracle/pyproject.toml` are source-only developer
 oracle material. They are not packaged, imported, or executed by the Rust
 binary.
 
-## Validation evidence
+## Historical validation evidence
+
+The results below precede the latest dataset-integrity fixes. Those fixes have
+static checks. A fresh build, regression suite, and scientific comparison remain
+pending for the revised source.
 
 - Core and pipeline regressions cover cycle saturation, opposing-edge cycle
   rejection, upstream ties-to-even flow thresholds, checkpoint corruption,
@@ -50,7 +54,7 @@ binary.
 - A fresh 64-PS native Stage 6–8 run passed strict verification across 27
   artifacts against the fresh historical implementation output.
 - On the 77,850-PS, 76-interferogram test dataset, the final converged 200 m
-  profile now completes Stage 6 in `254.48 s` with four adaptive workers and
+  profile completed Stage 6 in `254.48 s` with four adaptive workers and
   strict-identical output. Peak RSS was `727,875,584` bytes.
 - Controlled one/two/four-worker runs took `813.72`, `462.60`, and `254.48 s`;
   the scheduling-only setting is fingerprint-neutral and bitwise deterministic.

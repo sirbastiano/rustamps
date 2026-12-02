@@ -25,61 +25,29 @@
   </p>
 </div>
 
----
+Rustamps takes a single-master radar stack exported from SNAP, selects persistent
+scatterers, and estimates their phase through StaMPS Stages 1–8. The installed
+command reads and writes MATLAB files and runs the numerical stages in Rust.
+Python is used for the optional notebooks and for comparison with the historical
+implementation.
 
-Rustamps is a standalone Rust implementation of the production StaMPS
-persistent-scatterer workflow. It runs without loading Python, MATLAB, SNAPHU,
-Triangle, a system HDF5 library, or another scientific executable. The retained
-Python and PyO3 sources are audit oracles; Cargo does not compile or install
-them.
+![Rustamps processing stages](docs/assets/rustamps-workflow.png)
 
-## Why Rustamps?
+## Install
 
-| | Capability |
-|---|---|
-| **Native** | One standalone Rust CLI with no language-runtime handoff |
-| **Complete** | SNAP preparation and the supported single-master Stages 1–8 |
-| **Safe** | Transactional stage publication and explicit downstream invalidation |
-| **Resumable** | Fingerprinted, checksummed Stage 6 checkpoints |
-| **Verifiable** | Strict and tolerance-aware comparison against golden datasets |
-| **Portable** | 64-bit Linux, macOS, and Windows on x86_64 and ARM64 |
-
-![Rustamps workflow at a glance](docs/assets/rustamps-workflow.png)
-
-## Download
-
-### Conda package
-
-The `rustamps` 0.3.0 development-channel package contains the native CLI:
+The Conda development channel provides version 0.3.0 for x86_64 and ARM64 on
+Linux, macOS, and Windows. Windows ARM64 is experimental. The Linux packages
+target glibc 2.17 or newer. The macOS packages target macOS 11 or newer.
 
 ```bash
-conda create -n rustamps \
-  -c sirbastiano/label/dev \
-  -c conda-forge \
-  rustamps=0.3.0
-
+conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.3.0
 conda activate rustamps
 rustamps --version
-rustamps describe-backends
 ```
 
-For non-interactive shells, leave the environment inactive and prefix commands
-with `conda run -n rustamps`, for example
-`conda run -n rustamps rustamps --version`.
-
-Browse every available package and platform on
-[Anaconda.org](https://anaconda.org/sirbastiano/rustamps). Tagged source and
-future release assets live on
-[GitHub Releases](https://github.com/sirbastiano/rustamps/releases).
-
-The Conda builds target `linux-64`, `linux-aarch64`, `osx-64`, `osx-arm64`,
-`win-64`, and `win-arm64`. Windows ARM64 remains experimental on the `dev`
-label. Linux packages require glibc 2.17 or newer; macOS packages require
-macOS 11 or newer.
-
-### Build from source
-
-Install Rust 1.89 or newer:
+For the current source, including the unreleased acquisition-date and resume
+fixes, install from a checkout with Rust 1.89 or newer. Linux musl users can
+also build from source.
 
 ```bash
 git clone https://github.com/sirbastiano/rustamps.git
@@ -88,143 +56,102 @@ cargo install --path . --locked
 rustamps --help
 ```
 
-If `cargo install` succeeds but `rustamps` is not found, add Cargo's binary
-directory to `PATH` (normally `$HOME/.cargo/bin` on Unix or
-`%USERPROFILE%\.cargo\bin` on Windows). For the current Unix shell:
+Cargo installs the command in `$CARGO_HOME/bin`, usually `~/.cargo/bin` on
+Unix or `%USERPROFILE%\.cargo\bin` on Windows. The native CLI includes its MAT
+reader and phase-unwrapping solver. [Installation guide](docs/installation.html)
+
+## Prepare and inspect a stack
+
+Use a writable copy of the SNAP export for `/data/run`. Keep the reference
+dataset in a separate directory. A single-master export contains the radar
+images and parameter files in `rslc/`, the interferograms and matching
+baselines in `diff0/`, and the longitude, latitude, and elevation rasters in
+`geo/`. [SNAP export layout](docs/inputs.html)
 
 ```bash
-export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
-```
-
-No Python environment or system HDF5 library is required.
-
-Linux musl users should build from source. Other 32-bit, big-endian, BSD,
-mobile, and WebAssembly targets are not currently supported.
-
-## Five-minute pipeline
-
-Always process a writable copy when comparing with a reference dataset.
-
-```bash
-# 1. Prepare a compatible SNAP export
-rustamps prep snap \
-  --dataset /data/run \
-  --amp-dispersion 0.4 \
-  --range-patches 1 \
-  --azimuth-patches 1
-
-# 2. Inspect and rehearse the writes
+rustamps prep snap --dataset /data/run
 rustamps status --dataset /data/run
 rustamps run --dataset /data/run --start-step 1 --end-step 8 --dry-run
+```
 
-# 3. Execute the native pipeline
+Preparation reads the rasters and writes candidate files into patch directories.
+Supply `--master-date YYYYMMDD` if the reference date is ambiguous. For a dataset
+that already has prepared patches, start with `status`. The dry run lists planned
+stages and their completion files.
+
+## Process and resume
+
+```bash
 rustamps run --dataset /data/run --start-step 1 --end-step 8
+```
 
-# 4. Compare every production artifact
+A positive start step recomputes the requested range and invalidates dependent
+outputs. To continue an interrupted run, use the same dataset and configuration:
+
+```bash
+rustamps run --dataset /data/run --start-step 0 --end-step 8
+```
+
+Stages 1–5 process individual patches. Stage 5 also merges them into the dataset
+root. Stage 6 writes unwrapped phase to `phuw2.mat` and reuses matching
+per-interferogram checkpoints. Stage 7 writes the correction to `scla2.mat`
+and exports its arrays to `scla2.npz`. Stage 8 writes the spatially correlated
+noise estimate to `scn2.mat`.
+
+In the current source, a pending marker records a stage that needs to run again.
+Keep these hidden files when copying an interrupted run. After an explicit
+Stage 6 rerun, resume refreshes the Stage 7 correction before Stage 8 uses it.
+Newly prepared patches also record the acquisition order in
+`pscands.1.acquisitions`. Keep this file with `pscands.1.ph`.
+[Stage descriptions and processing limits](docs/pipeline_science_guide.md)
+
+## Verify a result
+
+```bash
 rustamps verify --run /data/run --golden /data/golden
 ```
 
-Use `--master-date YYYYMMDD` during preparation when the master cannot be
-inferred. Run any contiguous stage range by changing `--start-step` and
-`--end-step`; use `--start-step 0` to resume from existing completion markers.
+The verifier compares recognized MAT artifacts present in the reference tree.
+A missing run artifact or a difference outside the configured limits fails the
+command. The JSON report gives the comparison count and the failing artifacts.
+To check a partial run, add `--through-stage N`. To exclude selected merged
+intermediate files, add `--final-products-only`. The Stage 7 NPZ export is
+outside the MAT comparison.
 
-## Scientific contract
-
-Rustamps deliberately fails closed instead of substituting a different
-scientific method. The validated production path is the single-master workflow
-(`small_baseline_flag='n'`). Unsupported small-baseline branches, external
-unwrapping, non-native kernels, and nonstandard Stage 6 modes are rejected
-before output is written.
-
-The native Stage 6 solver is self-contained and follows the integer-flow model.
-Large stacks can take time, but per-interferogram work resumes from matching
-atomic checkpoints. The final `phuw2.mat` is published only after every solve
-succeeds.
-
-Stage 7 also exports `scla2.npz`, a NumPy archive with the same arrays as
-`scla2.mat`. Open it with `numpy.load("/data/run/scla2.npz", allow_pickle=False)`.
-The MAT outputs remain the inputs for subsequent stages and golden verification.
-
-For faster exploratory runs, use one of the explicit coarser-grid profiles:
+The default strict profile applies numerical tolerances to floating-point data
+and requires exact agreement for designated keys. The scientific profile also
+supports explicit per-key outlier limits. For an exploratory coarser-grid run,
+compare its outputs with a default-grid run of the same stack. Use the same
+profile file for the run and its comparison. [Verification guide](docs/verification.html)
 
 ```bash
-rustamps --config configs/stage6-balanced.yaml run \
-  --dataset /data/run --start-step 6 --end-step 8
+rustamps --config configs/stage6-balanced.yaml run --dataset /data/coarse --start-step 6 --end-step 8
+rustamps --config configs/stage6-balanced.yaml verify --run /data/coarse --golden /data/default-grid --final-products-only
 ```
 
-Validate a speed profile against a strict-grid result before adopting it for a
-dataset. Floating-point and solver-path differences belong in the verifier,
-not in file-hash comparisons.
+## Reference and development
 
-## Command map
+| Task | Reference |
+|---|---|
+| Look up CLI commands, arguments, or exit behavior | [Command reference](docs/function_reference.md) |
+| Configure workers, solver settings, or tolerances | [Configuration](docs/configuration.html) |
+| Check dataset-specific validation results and limits | [Scientific audit](docs/scientific_audit.md) |
+| Find the implementation of a stage or file format | [Architecture](docs/architecture.md) |
+| Run a notebook walkthrough | [Beginner notebook](notebooks/00_rustamps_beginner_walkthrough.ipynb) |
+| Review changes in the source tree | [Changelog](docs/changelog.md) |
 
-```text
-rustamps prep snap         Prepare native SNAP exports
-rustamps run               Execute Stages 1–8
-rustamps status            Inspect available artifacts
-rustamps verify            Compare a run with a golden dataset
-rustamps describe-inputs   Show per-stage data scope
-rustamps describe-backends Report the compiled runtime boundary
-rustamps list-legacy       Inventory an external StaMPS script tree
-```
-
-`list-legacy` is read-only inventory support. It never executes the scripts it
-finds.
-
-## Documentation
-
-The static documentation is ready to serve directly from GitHub Pages:
-
-- [Start here](https://sirbastiano.github.io/rustamps/)
-- [Installation](https://sirbastiano.github.io/rustamps/installation.html)
-- [Input data and SNAP export](https://sirbastiano.github.io/rustamps/inputs.html)
-- [Quick start](https://sirbastiano.github.io/rustamps/quickstart.html)
-- [Configuration](https://sirbastiano.github.io/rustamps/configuration.html)
-- [Pipeline science guide](https://sirbastiano.github.io/rustamps/pipeline-science-guide.html)
-- [Architecture](https://sirbastiano.github.io/rustamps/architecture.html)
-- [Verification](https://sirbastiano.github.io/rustamps/verification.html)
-- [Changelog](https://sirbastiano.github.io/rustamps/changelog.html)
-
-After the first push, enable **Settings → Pages → Deploy from a branch**, select
-the default branch, and choose the `/docs` folder. No Jekyll build is required.
-
-For local preview:
-
-```bash
-python3 -m http.server 8000 --directory docs
-```
-
-Then open <http://localhost:8000/>.
-
-## Development
+The Rust workspace uses `Cargo.lock`. The separate Python comparison environment
+uses `oracle/uv.lock` and Python 3.12 or newer. From the repository root:
 
 ```bash
 cargo fmt --all -- --check
 cargo test --workspace --locked
-cargo build --release --locked
-cargo tree -p rustamps
+uv lock --project oracle --check
 ```
 
-The production dependency audit should show no `pyo3`, `numpy`, Python
-runtime, SNAPHU, or Triangle dependency. The root package sets
-`autolib = false` so the legacy `src/lib.rs` oracle cannot be discovered by
-Cargo accidentally.
-
-The reference-only `oracle/pyproject.toml` sets `tool.uv.package = false`; it
-does not define an installable Python package.
-
-```text
-crates/rustamps-core      Numerical kernels and stage models
-crates/rustamps-io        Pure-Rust MAT and SNAP dataset I/O
-crates/rustamps-pipeline  Transactional orchestration
-crates/rustamps-verify    Scientific comparison
-crates/rustamps-cli       Installed rustamps command
-oracle/, pystamps/, src/  Retained historical reference material
-```
-
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and
-keep changes scoped, reproducible, and scientifically verifiable.
+See the [contribution guide](CONTRIBUTING.md) for the oracle tests and the
+[documentation site](https://sirbastiano.github.io/rustamps/) for the full manual.
 
 ## License
 
-Licensed under [Apache-2.0](LICENSE).
+[Apache License 2.0](LICENSE).

@@ -60,7 +60,7 @@
         <li><a href="compat_legacy.html">compat.legacy</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>v0.3.0</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
   <main class="content">
     <div class="breadcrumb">Home / Reference / CLI</div>
@@ -71,13 +71,14 @@
         <li><span class="code-inline">rustamps status --dataset PATH</span></li>
         <li><span class="code-inline">rustamps run --dataset PATH [--start-step N] [--end-step N] [--dry-run] [--cpu-workers N]</span></li>
         <li><span class="code-inline">rustamps prep snap --dataset PATH</span></li>
-        <li><span class="code-inline">rustamps verify --run PATH --golden PATH [--profile strict|scientific] [--through-stage N]</span></li>
-        <li><span class="code-inline">rustamps describe-inputs --stage all</span></li>
+        <li><span class="code-inline">rustamps verify --run PATH --golden PATH [--profile strict|scientific] [--through-stage N] [--final-products-only]</span></li>
+        <li><span class="code-inline">rustamps describe-inputs --stage all|N[,N...] [--dataset PATH] [--patch PATCH_1]</span></li>
         <li><span class="code-inline">rustamps describe-backends</span></li>
+        <li><span class="code-inline">rustamps list-legacy --stamps-root PATH</span> (or set <code>STAMPS_ROOT</code>)</li>
       </ul>
     </section>
     <section class="card">
-      <h2>Configuration</h2>
+      <h2>Preparation options</h2><p><code>prep snap</code> accepts <code>--master-date YYYYMMDD</code>, <code>--amp-dispersion</code>, <code>--range-patches</code>, <code>--azimuth-patches</code>, <code>--range-overlap</code>, <code>--azimuth-overlap</code>, and <code>--force</code>.</p></section><section class="card"><h2>Configuration</h2>
       <p>Pass <span class="code-inline">--config YAML_OR_JSON</span> before the command. See <a href="configuration.html">the native configuration contract</a>.</p>
     </section>
   </main>

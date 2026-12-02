@@ -50,11 +50,11 @@
         <li><a href="compat_legacy.html">compat.legacy</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>v0.3.0</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
 <main class="content"><div class="breadcrumb">Home / Historical oracle API / io.mat</div><h1>pystamps.io.mat</h1>
 <section class="card"><h2>Historical oracle only</h2><p>This source-only Python API is retained for reference reproduction. Production MAT I/O is implemented in Rust.</p></section>
 <section class="card"><h2>MatReadError(RuntimeError)</h2><p>Raised for unsupported MAT formats or missing h5py dependency for v7.3.</p></section>
-<section class="card"><h2>read_mat(path)</h2><p class="api-signature">def read_mat(path: str|Path) -> dict[str, Any]</p><p>Loads v7.0 / v7.3 MATLAB payloads and removes metadata keys starting with <span class="code-inline">__</span>.</p><p><strong>Inferred</strong>: complex 7.3 compound fields are reconstructed from <span class="code-inline">real/imag</span>.</p></section>
-<section class="card"><h2>write_mat(path,payload)</h2><p class="api-signature">def write_mat(path: str|Path, payload: dict[str, Any]) -> None</p><p>Writes payload via <span class="code-inline">scipy.io.savemat</span>.</p></section>
+<section class="card"><h2>read_mat(path)</h2><p class="api-signature">def read_mat(path: str | Path) -&gt; dict[str, Any]</p><p>Loads v7.0 / v7.3 MATLAB payloads and removes metadata keys starting with <span class="code-inline">__</span>.</p><p>The HDF5 fallback reconstructs complex values from their real and imaginary fields and uses the stored MATLAB row count for sparse matrices, including trailing empty rows.</p></section>
+<section class="card"><h2>write_mat(path,payload)</h2><p class="api-signature">def write_mat(path: str | Path, payload: dict[str, Any]) -&gt; None</p><p>Writes payload via <span class="code-inline">scipy.io.savemat</span>.</p></section>
 </main></div></body></html>
