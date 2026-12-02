@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import os
 import re
 import shutil
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +20,7 @@ class MtPrepError(RuntimeError):
 _PAIR_RE = re.compile(r"(?P<master>\d{8})_(?P<slave>\d{8})")
 
 
-def _dataset_shape(root: Path) -> tuple[int, int]:
+def _dataset_shape(root: Path, output_root: Path) -> tuple[int, int]:
     width_file = root / "width.txt"
     len_file = root / "len.txt"
     if width_file.exists() and len_file.exists():
@@ -31,8 +33,8 @@ def _dataset_shape(root: Path) -> tuple[int, int]:
     length = _par_int(par_files[0], "azimuth_lines", "nlines")
     if width is None or length is None:
         raise MtPrepError(f"Unable to parse raster shape from {par_files[0]}")
-    width_file.write_text(f"{width}\n", encoding="utf-8")
-    len_file.write_text(f"{length}\n", encoding="utf-8")
+    (output_root / "width.txt").write_text(f"{width}\n", encoding="utf-8")
+    (output_root / "len.txt").write_text(f"{length}\n", encoding="utf-8")
     return width, length
 
 def _resolve_master(root: Path, master_date: str | None) -> str:
@@ -128,15 +130,6 @@ def _ranges(size: int, count: int, overlap: int) -> list[tuple[tuple[int, int], 
     return out
 
 
-def _remove_existing_patches(root: Path) -> None:
-    for path in root.glob("PATCH_*"):
-        if path.is_dir():
-            shutil.rmtree(path)
-    patch_list = root / "patch.list"
-    if patch_list.exists():
-        patch_list.unlink()
-
-
 def _write_text_vector(path: Path, values: np.ndarray, fmt: str) -> None:
     if values.size == 0:
         path.write_text("", encoding="utf-8")
@@ -212,8 +205,10 @@ def _prepare_snap_mt_prep_inputs_python(
     azimuth_patches: int,
     range_overlap: int,
     azimuth_overlap: int,
+    output_root: Path | None = None,
 ) -> MtPrepSummary:
-    width, length = _dataset_shape(root)
+    output_root = root if output_root is None else output_root
+    width, length = _dataset_shape(root, output_root)
     shape = (length, width)
     master = _resolve_master(root, master_date)
     rslc = _rslc_files(root)
@@ -236,7 +231,7 @@ def _prepare_snap_mt_prep_inputs_python(
             patch_name = f"PATCH_{patch_index}"
             bounds = (col_range[0], col_range[1], row_range[0], row_range[1])
             noover = (col_noover[0], col_noover[1], row_noover[0], row_noover[1])
-            count = _write_patch(root / patch_name, bounds, noover, selected_rows, selected_cols, rasters, diff, shape)
+            count = _write_patch(output_root / patch_name, bounds, noover, selected_rows, selected_cols, rasters, diff, shape)
             if count:
                 names.append(patch_name)
                 patch_rows.append({"patch": patch_name, "candidates": count, "bounds": bounds, "noover": noover})
@@ -244,7 +239,7 @@ def _prepare_snap_mt_prep_inputs_python(
 
     if not names:
         raise MtPrepError("No candidates passed the amplitude-dispersion threshold")
-    (root / "patch.list").write_text("\n".join(names) + "\n", encoding="utf-8")
+    (output_root / "patch.list").write_text("\n".join(names) + "\n", encoding="utf-8")
     return MtPrepSummary(root, len(names), int(sum(row["candidates"] for row in patch_rows)), patch_rows)
 
 
@@ -261,32 +256,110 @@ def prepare_snap_mt_prep_inputs(
     backend: str = "auto",
 ) -> MtPrepSummary:
     root = Path(dataset_root).expanduser().resolve()
-    if not root.exists():
+    if not root.is_dir():
         raise MtPrepError(f"Dataset root does not exist: {root}")
-    if force:
-        _remove_existing_patches(root)
-
     backend_name = backend.strip().lower()
     if backend_name not in {"auto", "python", "native"}:
         raise MtPrepError("Unsupported mt_prep backend. Use: auto, python, or native")
+    if not force and (
+        (root / "patch.list").exists()
+        or any(root.glob("PATCH_*"))
+        or any((root / name).is_file() for name in _MERGED_PRODUCTS)
+    ):
+        raise MtPrepError("Prepared outputs exist; pass force=True to replace them")
+    staging = Path(tempfile.mkdtemp(prefix=".mt-prep-", dir=root))
+    try:
+        name_master = re.search(r"INSAR_(\d{8})", root.name)
+        options = dict(
+            master_date=master_date or (name_master.group(1) if name_master else None),
+            amp_dispersion=float(amp_dispersion),
+            range_patches=int(range_patches),
+            azimuth_patches=int(azimuth_patches),
+            range_overlap=int(range_overlap),
+            azimuth_overlap=int(azimuth_overlap),
+        )
+        native_fn = None if backend_name == "python" else _native_export()
+        if native_fn is None:
+            if backend_name == "native":
+                raise MtPrepError("Native mt_prep backend requested but pystamps.kernels._stage2_native does not export it")
+            result = _prepare_snap_mt_prep_inputs_python(root, output_root=staging, **options)
+        else:
+            for name in ("rslc", "diff0", "geo"):
+                if (root / name).is_dir():
+                    shutil.copytree(root / name, staging / name, copy_function=_copy_prep_input)
+            for name in ("width.txt", "len.txt"):
+                if (root / name).is_file():
+                    shutil.copy2(root / name, staging / name)
+            try:
+                payload = native_fn(str(staging), **options)
+            except Exception as exc:
+                raise MtPrepError(str(exc)) from exc
+            result = _summary_from_payload(root, payload)
+        _publish_prep(staging, root, force)
+        return result
+    finally:
+        shutil.rmtree(staging)
 
-    options = {
-        "master_date": master_date,
-        "amp_dispersion": float(amp_dispersion),
-        "range_patches": int(range_patches),
-        "azimuth_patches": int(azimuth_patches),
-        "range_overlap": int(range_overlap),
-        "azimuth_overlap": int(azimuth_overlap),
-    }
-    native_fn = None if backend_name == "python" else _native_export()
-    if native_fn is not None:
+
+_MERGED_PRODUCTS = (
+    "ps2.mat", "ph2.mat", "pm2.mat", "bp2.mat", "rc2.mat", "da2.mat",
+    "hgt2.mat", "la2.mat", "inc2.mat", "ifgstd2.mat", "psver.mat", "phuw2.mat",
+    "uw_grid.mat", "uw_interp.mat", "uw_space_time.mat", "uw_phaseuw.mat",
+    "uw_stat_cost.mat", "scla2.mat", "scla2.npz", "scla_smooth2.mat", "scn2.mat",
+)
+
+
+def _publish_prep(staging: Path, root: Path, force: bool) -> None:
+    # A single directory reserves publication and holds the old files until commit.
+    backup = root / ".mt-prep-publish"
+    try:
+        backup.mkdir()
+    except FileExistsError as exc:
+        raise MtPrepError(f"Another or interrupted prep has reserved {backup}") from exc
+    moved = []
+    published = []
+    try:
+        existing = [path for path in root.glob("PATCH_*") if path.is_dir()]
+        merged = [root / name for name in _MERGED_PRODUCTS if (root / name).is_file()]
+        old = [root / "patch.list", *existing, *merged]
+        if not force and any(path.exists() for path in old):
+            raise MtPrepError("Prepared outputs exist; pass force=True to replace them")
+        new = list(staging.glob("PATCH_*"))
+        new.extend(staging / name for name in ("width.txt", "len.txt") if (staging / name).is_file())
+        new.append(staging / "patch.list")
+        for path in old:
+            if path.exists():
+                path.rename(backup / path.name)
+                moved.append(path)
+        for source in new:
+            target = root / source.name
+            if target.exists():
+                if target.name in ("width.txt", "len.txt"):
+                    if target.read_text().strip() != source.read_text().strip():
+                        raise MtPrepError(f"Raster dimensions changed during prep: {target}")
+                    continue
+                raise MtPrepError(f"Cannot replace existing output: {target}")
+            source.rename(target)
+            published.append(target)
+    except BaseException:
+        for path in reversed(published):
+            if path.is_dir():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
+        for path in reversed(moved):
+            (backup / path.name).rename(path)
+        backup.rmdir()
+        raise
+    shutil.rmtree(backup)
+
+
+def _copy_prep_input(source: str, destination: str) -> str:
+    # Raster inputs are read-only and can share storage during preparation.
+    if Path(source).suffix in {".rslc", ".diff", ".lon", ".lat", ".rdc"}:
         try:
-            payload = native_fn(str(root), **options)
-        except Exception as exc:
-            raise MtPrepError(str(exc)) from exc
-        return _summary_from_payload(root, payload)
-
-    if backend_name == "native":
-        raise MtPrepError("Native mt_prep backend requested but pystamps.kernels._stage2_native does not export it")
-
-    return _prepare_snap_mt_prep_inputs_python(root, **options)
+            os.link(source, destination)
+            return destination
+        except OSError:
+            pass
+    return shutil.copy2(source, destination)

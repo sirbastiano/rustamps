@@ -87,15 +87,30 @@ def _source_root(extracted_root: Path, source_prefix: str) -> Path:
 
 
 def _copy_dataset(source: Path, destination: Path, *, overwrite: bool) -> None:
-    if destination.exists():
-        if not overwrite:
-            raise FileExistsError(f"Destination exists: {destination}")
-        if destination.is_dir():
-            shutil.rmtree(destination)
-        else:
-            destination.unlink()
+    if destination.exists() and not overwrite:
+        raise FileExistsError(f"Destination exists: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(source, destination)
+    temporary = Path(tempfile.mkdtemp(prefix=f".{destination.name}-", dir=destination.parent))
+    staged = temporary / "dataset"
+    backup = temporary / "backup"
+    published = False
+    try:
+        shutil.copytree(source, staged)
+        if destination.exists():
+            if not overwrite:
+                raise FileExistsError(f"Destination exists: {destination}")
+            destination.rename(backup)
+        try:
+            staged.rename(destination)
+            published = True
+        except BaseException:
+            if backup.exists() or backup.is_symlink():
+                backup.rename(destination)
+            raise
+    finally:
+        # Keep the original in its backup directory if rollback failed.
+        if published or not (backup.exists() or backup.is_symlink()):
+            shutil.rmtree(temporary)
 
 
 def import_archive(archive: Path, destination: Path, *, source_prefix: str = "", overwrite: bool = False) -> Path:

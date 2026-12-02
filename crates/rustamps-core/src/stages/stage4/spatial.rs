@@ -1,7 +1,7 @@
 use super::Stage4Error;
 use crate::stages::stage1::{Complex32, Matrix};
 use delaunator::{triangulate, Point};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 pub fn duplicate_keep(xy: &Matrix<f64>, coherence: &[f64]) -> Result<Vec<bool>, Stage4Error> {
     if xy.cols != 2 || xy.rows != coherence.len() {
@@ -48,41 +48,28 @@ pub fn adjacent_component_keep(
     if ij_columns.rows == 0 {
         return Ok(Vec::new());
     }
-    let minimum_row = (0..ij_columns.rows)
-        .map(|row| ij_columns.row(row)[0])
-        .min()
-        .unwrap();
-    let minimum_col = (0..ij_columns.rows)
-        .map(|row| ij_columns.row(row)[1])
-        .min()
-        .unwrap();
-    let shifted = (0..ij_columns.rows)
-        .map(|row| {
-            [
-                (ij_columns.row(row)[0] + 2 - minimum_row) as usize,
-                (ij_columns.row(row)[1] + 2 - minimum_col) as usize,
-            ]
-        })
-        .collect::<Vec<_>>();
-    let rows = shifted.iter().map(|value| value[0]).max().unwrap() + 2;
-    let cols = shifted.iter().map(|value| value[1]).max().unwrap() + 2;
-    let mut neighborhood_owner = vec![0usize; rows * cols];
-    for (index, &[row, col]) in shifted.iter().enumerate() {
-        for adjacent_row in row - 1..=row + 1 {
-            for adjacent_col in col - 1..=col + 1 {
-                if adjacent_row == row && adjacent_col == col {
+    let mut neighborhood_owner = HashMap::new();
+    for index in 0..ij_columns.rows {
+        let [row, col] = [ij_columns.row(index)[0], ij_columns.row(index)[1]];
+        for row_offset in -1..=1 {
+            for col_offset in -1..=1 {
+                if row_offset == 0 && col_offset == 0 {
                     continue;
                 }
-                let cell = adjacent_row * cols + adjacent_col;
-                if neighborhood_owner[cell] == 0 {
-                    neighborhood_owner[cell] = index + 1;
+                if let (Some(adjacent_row), Some(adjacent_col)) =
+                    (row.checked_add(row_offset), col.checked_add(col_offset))
+                {
+                    neighborhood_owner
+                        .entry((adjacent_row, adjacent_col))
+                        .or_insert(index + 1);
                 }
             }
         }
     }
     let mut linked = vec![Vec::new(); ij_columns.rows + 1];
-    for (index, &[row, col]) in shifted.iter().enumerate() {
-        let owner = neighborhood_owner[row * cols + col];
+    for index in 0..ij_columns.rows {
+        let pixel = (ij_columns.row(index)[0], ij_columns.row(index)[1]);
+        let owner = neighborhood_owner.get(&pixel).copied().unwrap_or(0);
         if owner != 0 {
             linked[owner].push(index + 1);
         }
@@ -244,5 +231,14 @@ mod tests {
     fn triangulation_emits_unique_undirected_edges() {
         let xy = Matrix::new(3, 2, vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0]).unwrap();
         assert_eq!(delaunay_edges(&xy).unwrap().len(), 3);
+    }
+
+    #[test]
+    fn distant_candidates_do_not_require_a_dense_raster() {
+        let ij = Matrix::new(3, 2, vec![0, 0, 0, 1, 1_000_000_000, 1_000_000_000]).unwrap();
+        assert_eq!(
+            adjacent_component_keep(&ij, &[0.2, 0.8, 0.5]).unwrap(),
+            vec![false, true, true]
+        );
     }
 }

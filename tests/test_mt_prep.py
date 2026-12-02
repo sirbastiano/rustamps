@@ -210,3 +210,54 @@ def test_candidate_selection_rejects_any_near_zero_acquisition(tmp_path: Path) -
     assert da[0, 1] < 0.4
     np.testing.assert_array_equal(mask, np.asarray([[True, False]]))
     np.testing.assert_allclose(normalized_sum, np.asarray([[10.0, 9.0]], dtype=np.float32))
+
+
+def test_invalid_force_request_keeps_existing_patch(tmp_path):
+    from pystamps.prep.mt_prep import MtPrepError, prepare_snap_mt_prep_inputs
+
+    patch = tmp_path / "PATCH_1"
+    patch.mkdir()
+    (patch / "ps1.mat").write_bytes(b"keep")
+    (tmp_path / "patch.list").write_text("PATCH_1\n")
+    with pytest.raises(MtPrepError):
+        prepare_snap_mt_prep_inputs(tmp_path, force=True, backend="typo")
+    assert (patch / "ps1.mat").read_bytes() == b"keep"
+    assert (tmp_path / "patch.list").read_text() == "PATCH_1\n"
+
+
+def test_failed_prep_keeps_old_patch_visible_and_removes_new_outputs(tmp_path, monkeypatch):
+    from pystamps.prep import mt_prep
+
+    patch = tmp_path / "PATCH_1"
+    patch.mkdir()
+    (patch / "ps1.mat").write_bytes(b"old")
+
+    def fail(root, *, output_root, **options):
+        assert (patch / "ps1.mat").read_bytes() == b"old"
+        (output_root / "PATCH_2").mkdir()
+        raise mt_prep.MtPrepError("failed")
+
+    monkeypatch.setattr(mt_prep, "_prepare_snap_mt_prep_inputs_python", fail)
+    with pytest.raises(mt_prep.MtPrepError, match="failed"):
+        mt_prep.prepare_snap_mt_prep_inputs(tmp_path, force=True, master_date="20200101", backend="python")
+    assert (patch / "ps1.mat").read_bytes() == b"old"
+    assert not list(tmp_path.glob(".mt-prep-*"))
+
+
+def test_prep_requires_force_for_existing_patch(tmp_path):
+    patch = tmp_path / "PATCH_1"
+    patch.mkdir()
+    (patch / "ps1.mat").write_bytes(b"old")
+    with pytest.raises(mt_prep.MtPrepError, match="force=True"):
+        mt_prep.prepare_snap_mt_prep_inputs(tmp_path, backend="python")
+    assert (patch / "ps1.mat").read_bytes() == b"old"
+
+
+def test_forced_prep_invalidates_merged_products(tmp_path):
+    root = tmp_path / "INSAR_20240113"
+    _write_fixture(root)
+    (root / "phuw2.mat").write_bytes(b"old")
+    (root / "scla2.mat").write_bytes(b"old")
+    _prepare_fixture(root, backend="python")
+    assert not (root / "phuw2.mat").exists()
+    assert not (root / "scla2.mat").exists()

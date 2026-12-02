@@ -125,3 +125,41 @@ def test_verify_retains_wrap_equivalence_for_angular_noise(tmp_path: Path) -> No
         {"dph_noise": np.asarray([[2.0 * np.pi + 0.25]])},
         {"dph_noise": np.asarray([[0.25]])},
     )
+
+
+def test_sparse_dimensions_are_exact_even_with_numeric_tolerance(tmp_path: Path) -> None:
+    from scipy import sparse
+
+    run = tmp_path / "run.mat"
+    golden = tmp_path / "golden.mat"
+    write_mat(run, {"A": sparse.csc_matrix((2, 3))})
+    write_mat(golden, {"A": sparse.csc_matrix((100, 3))})
+    ok, _, details = _compare_mat(run, golden, ToleranceConfig(atol=1000.0))
+    assert not ok
+    assert details["failure_kind"] == "shape_mismatch"
+
+
+def test_same_size_corrupt_files_fail(tmp_path: Path) -> None:
+    from pystamps.verify import verify_run_against_golden
+
+    run, golden = tmp_path / "run", tmp_path / "golden"
+    run.mkdir()
+    golden.mkdir()
+    (run / "index.bin").write_bytes(b"abc")
+    (golden / "index.bin").write_bytes(b"abd")
+    report = verify_run_against_golden(run, golden, ToleranceConfig(), ("*.bin",))
+    assert [item.failure_kind for item in report.failures] == ["content_mismatch"]
+
+
+def test_hdf5_sparse_fallback_keeps_trailing_empty_rows(tmp_path: Path) -> None:
+    import h5py
+
+    from pystamps.io.mat import _decode_h5_dataset
+
+    with h5py.File(tmp_path / "sparse.h5", "w") as handle:
+        matrix = handle.create_group("A")
+        matrix.attrs["MATLAB_sparse"] = 100
+        matrix["jc"] = [0, 0, 0, 0]
+        decoded = _decode_h5_dataset(matrix, handle)
+        assert decoded.shape == (100, 3)
+        assert decoded.nnz == 0

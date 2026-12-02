@@ -94,6 +94,10 @@ pub fn prepare_snap(
             discovered.length,
         )?;
         if count > 0 {
+            fs::write(
+                transaction.path(&name).join("pscands.1.acquisitions"),
+                &discovered.acquisitions,
+            )?;
             patches.push(PatchSummary {
                 patch: name,
                 candidates: count,

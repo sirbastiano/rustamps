@@ -35,6 +35,14 @@ def _decode_h5_dataset(obj: Any, h5file: Any) -> Any:
         return arr
 
     if isinstance(obj, h5py.Group):
+        if "MATLAB_sparse" in obj.attrs:
+            from scipy.sparse import csc_matrix
+
+            rows = int(np.asarray(obj.attrs["MATLAB_sparse"]).item())
+            offsets = np.asarray(obj["jc"]).ravel()
+            indices = np.asarray(obj["ir"]).ravel() if "ir" in obj else np.empty(0, dtype=int)
+            values = np.asarray(_decode_h5_dataset(obj["data"], h5file)).ravel() if "data" in obj else []
+            return csc_matrix((values, indices, offsets), shape=(rows, len(offsets) - 1))
         data: dict[str, Any] = {}
         for key in obj.keys():
             data[key] = _decode_h5_dataset(obj[key], h5file)

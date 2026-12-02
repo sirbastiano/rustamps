@@ -9,6 +9,7 @@ pub struct SnapDataset {
     pub length: usize,
     pub rslc: Vec<PathBuf>,
     pub diff: Vec<PathBuf>,
+    pub acquisitions: String,
     pub lon: PathBuf,
     pub lat: PathBuf,
     pub height: PathBuf,
@@ -54,6 +55,9 @@ pub fn discover(root: &Path, master_date: Option<&str>) -> Result<SnapDataset, S
         })
         .collect::<Vec<_>>();
     diff.sort_by(|left, right| left.0.cmp(&right.0));
+    if diff.windows(2).any(|pair| pair[0].0 == pair[1].0) {
+        return Err(invalid("duplicate differential acquisition dates"));
+    }
     if diff.is_empty() {
         return Err(invalid(format!(
             "no diff0/{master}_*.diff files under {}",
@@ -75,6 +79,10 @@ pub fn discover(root: &Path, master_date: Option<&str>) -> Result<SnapDataset, S
         width,
         length,
         rslc,
+        acquisitions: diff
+            .iter()
+            .map(|(slave, _)| format!("{master} {slave}\n"))
+            .collect(),
         diff: diff.into_iter().map(|row| row.1).collect(),
         lon,
         lat,
@@ -197,7 +205,7 @@ fn sorted_files(directory: &Path, suffix: &str) -> Result<Vec<PathBuf>, SnapPrep
     Ok(paths)
 }
 
-fn date_pair(path: &Path) -> Option<(String, String)> {
+pub(super) fn date_pair(path: &Path) -> Option<(String, String)> {
     let name = path.file_name()?.to_str()?;
     name.as_bytes().windows(17).find_map(|part| {
         if part[8] != b'_'

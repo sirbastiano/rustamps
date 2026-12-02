@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use rustamps_core::stages::stage1::Matrix;
 use rustamps_io::atomic_write;
 
+#[derive(Debug)]
 pub struct Metadata {
     pub days: Vec<i32>,
     pub master: i32,
@@ -51,27 +52,31 @@ fn synthesize(patch: &Path, ij: &[f64], n_ps: usize) -> Result<Metadata, String>
         .parent()
         .ok_or_else(|| "patch has no dataset parent".to_owned())?;
     let mut records = Vec::new();
-    for entry in fs::read_dir(root.join("diff0")).map_err(|e| e.to_string())? {
-        let path = entry.map_err(|e| e.to_string())?.path();
-        if path.extension().and_then(|v| v.to_str()) != Some("base") {
+    let mut phase_dates = Vec::new();
+    for entry in fs::read_dir(root.join("diff0")).map_err(|error| error.to_string())? {
+        let path = entry.map_err(|error| error.to_string())?.path();
+        if !path.is_file() {
             continue;
         }
-        if let Some((master, slave)) = date_pair(&path) {
-            records.push((master, slave, path));
+        if let Some(pair) = date_pair(&path) {
+            match path.extension().and_then(|value| value.to_str()) {
+                Some("base") => records.push((pair.0, pair.1, path)),
+                Some("diff") => phase_dates.push(pair),
+                _ => {}
+            }
         }
     }
-    records.sort_by(|left, right| left.2.cmp(&right.2));
     if records.is_empty() {
         return Err(format!(
             "no parseable diff0/*.base metadata under {}",
             root.display()
         ));
     }
-    let masters = records.iter().map(|row| row.0).collect::<BTreeSet<_>>();
-    if masters.len() != 1 {
-        return Err("SNAP metadata synthesis requires a single-master stack".to_owned());
-    }
-    let master = *masters.first().unwrap();
+    let master = order_acquisitions(
+        &mut records,
+        &mut phase_dates,
+        &patch.join("pscands.1.acquisitions"),
+    )?;
     let par = resolve_rslc_par(root, master)?;
     let geometry = Geometry::read(&par)?;
     let mut columns = Vec::with_capacity(records.len());
@@ -282,4 +287,108 @@ fn write_metadata_inputs(
     )
     .map_err(|e| e.to_string())?;
     atomic_write(patch.join("bperp.1.in"), baseline.as_bytes()).map_err(|e| e.to_string())
+}
+
+fn order_acquisitions(
+    records: &mut [(i32, i32, PathBuf)],
+    phase_dates: &mut Vec<(i32, i32)>,
+    provenance: &Path,
+) -> Result<i32, String> {
+    let masters = records.iter().map(|row| row.0).collect::<BTreeSet<_>>();
+    if masters.len() != 1 {
+        return Err("SNAP metadata synthesis requires a single-master stack".to_owned());
+    }
+    let master = *masters.first().unwrap();
+    let has_rasters = !phase_dates.is_empty();
+    phase_dates.retain(|pair| pair.0 == master);
+    phase_dates.sort_unstable();
+    let manifest = match fs::read_to_string(provenance) {
+        Ok(text) => Some(text),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => return Err(format!("{}: {error}", provenance.display())),
+    };
+    if manifest.is_some() || has_rasters {
+        records.sort_by_key(|row| (row.0, row.1));
+    } else {
+        records.sort_by(|left, right| left.2.cmp(&right.2));
+    }
+    let baseline_dates = records.iter().map(|row| (row.0, row.1)).collect::<Vec<_>>();
+    if baseline_dates.iter().collect::<BTreeSet<_>>().len() != baseline_dates.len() {
+        return Err("duplicate baseline acquisition dates".to_owned());
+    }
+    if let Some(text) = manifest {
+        let dates = text
+            .split_whitespace()
+            .map(|token| token.parse::<i32>().map_err(|error| error.to_string()))
+            .collect::<Result<Vec<_>, _>>()?;
+        if dates.len() != baseline_dates.len() * 2
+            || dates
+                .chunks_exact(2)
+                .zip(&baseline_dates)
+                .any(|(pair, expected)| (pair[0], pair[1]) != *expected)
+        {
+            return Err(
+                "prepared phase and baseline acquisition dates differ; rerun prep".to_owned(),
+            );
+        }
+    }
+    if has_rasters && *phase_dates != baseline_dates {
+        return Err("differential raster and baseline acquisition dates differ".to_owned());
+    }
+    Ok(master)
+}
+
+#[cfg(test)]
+mod acquisition_tests {
+    use super::*;
+
+    #[test]
+    fn prefixed_filenames_follow_dates_with_rasters_and_keep_legacy_order_without_them() {
+        let provenance = Path::new("/nonexistent-rustamps-provenance/acquisitions");
+        let mut records = vec![
+            (
+                20200101,
+                20200113,
+                PathBuf::from("z_20200101_20200113.base"),
+            ),
+            (
+                20200101,
+                20200125,
+                PathBuf::from("a_20200101_20200125.base"),
+            ),
+        ];
+        order_acquisitions(&mut records, &mut Vec::new(), provenance).unwrap();
+        assert_eq!(records[0].1, 20200125);
+        let mut phase = vec![
+            (20200101, 20200125),
+            (20200101, 20200113),
+            (20200201, 20200213),
+        ];
+        order_acquisitions(&mut records, &mut phase, provenance).unwrap();
+        assert_eq!(records[0].1, 20200113);
+        assert_eq!(phase.len(), 2);
+    }
+
+    #[test]
+    fn metadata_rejects_duplicate_and_unmatched_acquisitions() {
+        let root = std::env::temp_dir().join(format!("rustamps-date-check-{}", std::process::id()));
+        let patch = root.join("PATCH_1");
+        fs::create_dir_all(root.join("diff0")).unwrap();
+        fs::create_dir_all(&patch).unwrap();
+        fs::write(root.join("diff0/a_20200101_20200113.base"), "").unwrap();
+        fs::write(root.join("diff0/b_20200101_20200113.base"), "").unwrap();
+        assert!(synthesize(&patch, &[], 0)
+            .unwrap_err()
+            .contains("duplicate baseline"));
+        fs::remove_file(root.join("diff0/b_20200101_20200113.base")).unwrap();
+        fs::write(root.join("diff0/20200101_20200125.diff"), "").unwrap();
+        assert!(synthesize(&patch, &[], 0)
+            .unwrap_err()
+            .contains("dates differ"));
+        fs::write(patch.join("pscands.1.acquisitions"), "20200101 20200206\n").unwrap();
+        assert!(synthesize(&patch, &[], 0)
+            .unwrap_err()
+            .contains("prepared phase"));
+        fs::remove_dir_all(root).unwrap();
+    }
 }

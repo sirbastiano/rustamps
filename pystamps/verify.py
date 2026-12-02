@@ -160,6 +160,7 @@ def _collect_numeric(payload: Any, prefix: str = "") -> dict[str, np.ndarray]:
 
     if sparse.issparse(payload):
         payload_csc = payload.tocsc()
+        out[f"{prefix}[sparse shape]"] = np.asarray(payload_csc.shape)
         out[f"{prefix}.data" if prefix else "data"] = np.asarray(payload_csc.data)
         out[f"{prefix}.ir" if prefix else "ir"] = np.asarray(payload_csc.indices)
         out[f"{prefix}.jc" if prefix else "jc"] = np.asarray(payload_csc.indptr)
@@ -222,6 +223,16 @@ def _compare_mat(run_mat: Path, golden_mat: Path, tol: ToleranceConfig) -> tuple
                     "shape_oracle": tuple(int(v) for v in rhs.shape),
                 },
             )
+
+        if key.endswith("[sparse shape]"):
+            if not np.array_equal(lhs, rhs):
+                return False, f"Sparse shape mismatch for key '{key}'", {
+                    "failure_kind": "shape_mismatch",
+                    "failing_key": key,
+                    "shape_run": tuple(map(int, lhs)),
+                    "shape_oracle": tuple(map(int, rhs)),
+                }
+            continue
 
         wrap_key = False
         if tol.wrap_equivalence:
@@ -425,6 +436,16 @@ def summarize_failures(report: VerificationReport) -> dict[str, Any]:
     }
 
 
+def _same_bytes(left: Path, right: Path) -> bool:
+    with left.open("rb") as lhs, right.open("rb") as rhs:
+        while True:
+            chunk = lhs.read(1024 * 1024)
+            if chunk != rhs.read(1024 * 1024):
+                return False
+            if not chunk:
+                return True
+
+
 def verify_run_against_golden(
     run_root: str | Path,
     golden_root: str | Path,
@@ -462,9 +483,11 @@ def verify_run_against_golden(
             ok, message, details = _compare_mat(run_file, golden_file, tolerance)
             report.comparisons.append(FileComparison(str(rel), ok, message, **details))
         else:
-            if run_file.stat().st_size == golden_file.stat().st_size:
-                report.comparisons.append(FileComparison(str(rel), True, "File size matches"))
-            else:
+            if run_file.stat().st_size != golden_file.stat().st_size:
                 report.comparisons.append(FileComparison(str(rel), False, "File size differs", failure_kind="size_mismatch"))
+            elif _same_bytes(run_file, golden_file):
+                report.comparisons.append(FileComparison(str(rel), True, "File contents match"))
+            else:
+                report.comparisons.append(FileComparison(str(rel), False, "File contents differ", failure_kind="content_mismatch"))
 
     return report

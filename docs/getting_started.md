@@ -98,6 +98,11 @@ completion artifacts, use `--start-step 0`:
 rustamps run --dataset "$RUN_DATASET" --start-step 0 --end-step 8
 ```
 
+A failed or interrupted rerun leaves a `.rustamps-stage-N.pending` file in the
+patch or dataset directory. Resume retries that stage even if its old output
+exists. After a Stage 6 rerun, resume also recomputes Stage 7 before Stage 8
+uses its correction. Keep pending files with the dataset when copying a run.
+
 You can also run a controlled range, for example:
 
 ```bash

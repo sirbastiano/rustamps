@@ -125,7 +125,7 @@ def stage_inputs(name: str, fresh=True) -> Path:
             shutil.copy2(path, run / sub / path.name)
     shutil.copy2(GOLDEN / "parms.mat", run / "parms.mat")
     (run / "patch.list").write_text(PATCH + "\n")
-    for file in PATCH_INPUTS:
+    for file in [*PATCH_INPUTS, "pscands.1.acquisitions"]:
         if (GOLDEN / PATCH / file).exists():
             shutil.copy2(GOLDEN / PATCH / file, run / PATCH / file)
     return run
@@ -213,11 +213,14 @@ def compare_mat(run_file: Path, golden_file: Path, skip=()) -> pd.DataFrame:
                 continue
         r, g = r.astype(np.complex128 if np.iscomplexobj(r) or np.iscomplexobj(g) else np.float64), g
         g = g.astype(r.dtype)
-        diff = np.abs(r - g)
-        diff[np.isnan(r) & np.isnan(g)] = 0
+        with np.errstate(invalid="ignore", over="ignore"):
+            diff = np.abs(r - g)
+        real_equal = (r.real == g.real) | (np.isnan(r.real) & np.isnan(g.real))
+        imag_equal = (r.imag == g.imag) | (np.isnan(r.imag) & np.isnan(g.imag))
+        diff = np.where(real_equal & imag_equal, 0.0, np.where(np.isfinite(diff), diff, np.inf))
         n = int(np.count_nonzero(diff))
         rows.append(dict(file=golden_file.name, variable=key, status="EXACT" if n == 0 else "DIFF",
-                         n_diff=n, max_abs=float(np.nanmax(diff)) if diff.size else 0.0))
+                         n_diff=n, max_abs=float(np.max(diff)) if diff.size else 0.0))
     return pd.DataFrame(rows)
 
 
@@ -284,10 +287,17 @@ def compare_files(run: Path, files, bounds=None) -> pd.DataFrame:
     out = evaluate(pd.concat(frames, ignore_index=True), bounds)
     if "rc2.mat" in files:
         a, b = read_mat(run / PATCH / "rc2.mat")["ph_rc"], read_mat(GOLDEN / PATCH / "rc2.mat")["ph_rc"]
-        phase = np.abs(np.angle(a.astype(np.complex128) * np.conj(b.astype(np.complex128))))
-        out = pd.concat([out, pd.DataFrame([dict(file="rc2.mat", variable="ph_rc (phase)", status="DIFF" if phase.max() else "EXACT",
-                         n_diff=int(np.count_nonzero(phase)), max_abs=float(phase.max()), bound=RC_PHASE_BOUND,
-                         **{"pass": bool(phase.max() <= RC_PHASE_BOUND)})])], ignore_index=True)
+        if a.shape != b.shape:
+            raise ValueError(f"rc2.ph_rc shapes differ: {a.shape} and {b.shape}")
+        invalid = ~np.isfinite(a) | ~np.isfinite(b) | ((a == 0) != (b == 0))
+        delta = np.angle(a.astype(np.complex128)) - np.angle(b.astype(np.complex128))
+        phase = np.where(invalid, np.inf, np.abs((delta + np.pi) % (2 * np.pi) - np.pi))
+        phase = np.where((a == 0) & (b == 0), 0.0, phase)
+        maximum = float(phase.max(initial=0.0))
+        row = dict(file="rc2.mat", variable="ph_rc (phase)", status="DIFF" if maximum else "EXACT",
+                   n_diff=int(np.count_nonzero(phase)), max_abs=maximum, bound=RC_PHASE_BOUND,
+                   **{"pass": maximum <= RC_PHASE_BOUND})
+        out = pd.concat([out, pd.DataFrame([row])], ignore_index=True)
     return out
 
 

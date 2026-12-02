@@ -38,6 +38,7 @@ pub fn run(root: &Path, _config: &RunConfig) -> Result<String, PipelineError> {
     let mut base = None;
     let mut n_ifg = None;
     let mut master_ix = None;
+    let mut acquisition_dates = None;
     for (path, no_overlap) in layout.patches.iter().zip(ownership) {
         let loaded = load_patch(path, no_overlap).map_err(|error| failure(5, error))?;
         if n_ifg.is_some_and(|value| value != loaded.n_ifg)
@@ -45,6 +46,15 @@ pub fn run(root: &Path, _config: &RunConfig) -> Result<String, PipelineError> {
         {
             return Err(failure(5, "patch interferogram metadata is inconsistent"));
         }
+        let dates = acquisition_metadata(&loaded.ps, loaded.n_ifg, loaded.master_ix)
+            .map_err(|error| failure(5, error))?;
+        if acquisition_dates
+            .as_ref()
+            .is_some_and(|previous| previous != &dates)
+        {
+            return Err(failure(5, "patch acquisition dates are inconsistent"));
+        }
+        acquisition_dates = Some(dates);
         n_ifg = Some(loaded.n_ifg);
         master_ix = Some(loaded.master_ix);
         // ps_merge_patches.m saves ps_new=ps after the loop, so the merged
@@ -236,4 +246,39 @@ fn optional_f64(
     (values.len() == expected)
         .then_some(Some(values))
         .ok_or_else(|| format!("{name}.{key} size mismatch"))
+}
+
+fn acquisition_metadata(
+    ps: &MatFile,
+    n_ifg: usize,
+    master_ix: usize,
+) -> Result<(Vec<f64>, f64), String> {
+    let day = numeric_f64(ps, "day")?;
+    let master = scalar_f64(ps, "master_day")?;
+    if day.len() != n_ifg
+        || day.iter().any(|value| !value.is_finite())
+        || master_ix == 0
+        || day.get(master_ix - 1) != Some(&master)
+    {
+        return Err("invalid patch acquisition dates".to_owned());
+    }
+    Ok((day, master))
+}
+
+#[cfg(test)]
+mod acquisition_tests {
+    use super::*;
+    use crate::native::mat::{f64_array, scalar};
+
+    #[test]
+    fn patch_dates_include_the_full_stack_and_master() {
+        let mut ps = MatFile::new();
+        ps.insert("day".into(), f64_array(vec![3, 1], vec![1.0, 2.0, 3.0]));
+        ps.insert("master_day".into(), scalar(2.0));
+        let first = acquisition_metadata(&ps, 3, 2).unwrap();
+        ps.insert("day".into(), f64_array(vec![3, 1], vec![1.0, 2.0, 4.0]));
+        assert_ne!(first, acquisition_metadata(&ps, 3, 2).unwrap());
+        assert!(acquisition_metadata(&ps, 2, 2).is_err());
+        assert!(acquisition_metadata(&ps, 3, 1).is_err());
+    }
 }

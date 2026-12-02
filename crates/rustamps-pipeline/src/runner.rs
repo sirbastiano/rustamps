@@ -1,3 +1,4 @@
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -5,6 +6,7 @@ use rustamps_io::discover_dataset;
 use thiserror::Error;
 
 use crate::invalidation::invalidate_downstream;
+use crate::status::{pending_path, stage_complete};
 use crate::{PipelineReport, RunConfig, StageResult};
 
 #[cfg(test)]
@@ -40,6 +42,8 @@ pub trait StageExecutor: Sync {
 pub enum PipelineError {
     #[error("invalid stage range {0}..{1}")]
     StageRange(u8, u8),
+    #[error("stage state I/O failed: {0}")]
+    State(#[from] std::io::Error),
     #[error("dataset error: {0}")]
     Dataset(#[from] rustamps_io::DatasetError),
     #[error("stage {stage} is not available in the native runner: {details}")]
@@ -69,25 +73,52 @@ fn run_pipeline_inner(
     context: &PipelineContext,
     executor: &dyn StageExecutor,
 ) -> Result<PipelineReport, PipelineError> {
-    if context.start_step > context.end_step || context.end_step > 8 {
+    if context.end_step == 0 || context.start_step > context.end_step || context.end_step > 8 {
         return Err(PipelineError::StageRange(
             context.start_step,
             context.end_step,
         ));
     }
     let layout = discover_dataset(&context.dataset_root)?;
+    let merged_resume = context.start_step == 0
+        && context.end_step >= 5
+        && stage_complete(&layout.root, 5, MERGED_ARTIFACTS[0]);
+    if context.start_step <= 5 && layout.patches.is_empty() && !merged_resume {
+        return Err(PipelineError::Stage {
+            stage: context.start_step.max(1),
+            details: "dataset has no patches".to_owned(),
+        });
+    }
+    // Hold the lock through publication so two runs cannot clear each other's pending state.
+    let _lock = if context.dry_run {
+        None
+    } else {
+        let path = layout.root.join(".rustamps-run.lock");
+        let file = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
+            .open(&path)
+            .map_err(|error| PipelineError::Runtime(format!("{}: {error}", path.display())))?;
+        file.try_lock()
+            .map_err(|error| PipelineError::Runtime(format!("{}: {error}", path.display())))?;
+        Some(file)
+    };
     let mut report = PipelineReport::default();
     for stage in context.start_step.max(1)..=context.end_step {
         if stage <= 5 {
+            let marker = PATCH_ARTIFACTS[(stage - 1) as usize];
+            if context.start_step > 0 && !context.dry_run {
+                // An early patch failure also leaves the remaining patches due for this rerun.
+                for patch in &layout.patches {
+                    if patch.join(marker).is_file() {
+                        fs::write(pending_path(patch, stage), [])?;
+                    }
+                }
+            }
             for patch in &layout.patches {
-                let result = run_one(
-                    context,
-                    executor,
-                    stage,
-                    "patch",
-                    patch,
-                    PATCH_ARTIFACTS[(stage - 1) as usize],
-                );
+                let result = run_one(context, executor, stage, "patch", patch, marker);
                 let failed = result.status == "failed";
                 report.results.push(result);
                 if failed {
@@ -141,7 +172,7 @@ fn run_one(
         .and_then(|value| value.to_str())
         .unwrap_or_default()
         .to_owned();
-    if context.start_step == 0 && target.join(marker).exists() {
+    if context.start_step == 0 && stage_complete(target, stage, marker) {
         return result(
             stage,
             scope,
@@ -162,21 +193,31 @@ fn run_one(
         );
     }
     let started = Instant::now();
-    if let Err(error) = invalidate_downstream(stage, scope, target, &context.dataset_root) {
-        return result(
-            stage,
-            scope,
-            name,
-            "failed",
-            format!("failed to invalidate downstream products: {error}"),
-            started.elapsed().as_secs_f64(),
-        );
-    }
-    let outcome = if scope == "patch" {
-        executor.run_patch(stage, target, &context.config)
-    } else {
-        executor.run_merged(stage, target, &context.config)
-    };
+    let pending = pending_path(target, stage);
+    let outcome = (|| {
+        if stage == 8
+            && target.join("scla2.mat").is_file()
+            && pending_path(target, 7).try_exists()?
+        {
+            return Err(PipelineError::Stage {
+                stage,
+                details: "rerun Stage 7 before using its correction".to_owned(),
+            });
+        }
+        fs::write(&pending, [])?;
+        if stage == 6 && target.join("scla2.mat").is_file() {
+            // Keep the previous estimate for feedback while requiring Stage 7 to recompute it.
+            fs::write(pending_path(target, 7), [])?;
+        }
+        invalidate_downstream(stage, scope, target, &context.dataset_root)?;
+        let details = if scope == "patch" {
+            executor.run_patch(stage, target, &context.config)?
+        } else {
+            executor.run_merged(stage, target, &context.config)?
+        };
+        fs::remove_file(pending)?;
+        Ok::<_, PipelineError>(details)
+    })();
     match outcome {
         Ok(details) => result(
             stage,

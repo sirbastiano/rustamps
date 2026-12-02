@@ -39,3 +39,44 @@ def test_import_dataset_archive_requires_overwrite_for_existing_destination(tmp_
 
     with pytest.raises(FileExistsError, match="Destination exists"):
         import_archive(archive, destination)
+
+
+def test_failed_replacement_copy_keeps_old_dataset(tmp_path, monkeypatch):
+    from scripts import import_dataset_archive as module
+
+    destination = tmp_path / "existing"
+    destination.mkdir()
+    (destination / "old").write_text("keep")
+    source = tmp_path / "source"
+    source.mkdir()
+
+    def fail_copy(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(module.shutil, "copytree", fail_copy)
+    with pytest.raises(OSError, match="disk full"):
+        module._copy_dataset(source, destination, overwrite=True)
+    assert (destination / "old").read_text() == "keep"
+
+
+def test_failed_publication_restores_old_dataset(tmp_path, monkeypatch):
+    from scripts import import_dataset_archive as module
+
+    destination = tmp_path / "existing"
+    destination.mkdir()
+    (destination / "old").write_text("keep")
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "new").write_text("replace")
+    rename = Path.rename
+
+    def fail_publish(path, target):
+        if path.name == "dataset" and target == destination:
+            raise OSError("publication failed")
+        return rename(path, target)
+
+    monkeypatch.setattr(Path, "rename", fail_publish)
+    with pytest.raises(OSError, match="publication failed"):
+        module._copy_dataset(source, destination, overwrite=True)
+    assert (destination / "old").read_text() == "keep"
+    assert not (destination / "new").exists()

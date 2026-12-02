@@ -51,10 +51,18 @@ pub fn collect_status(root: impl AsRef<Path>) -> Result<DatasetStatus, DatasetEr
     })
 }
 
+pub(crate) fn pending_path(root: &Path, stage: u8) -> PathBuf {
+    root.join(format!(".rustamps-stage-{stage}.pending"))
+}
+
+pub(crate) fn stage_complete(root: &Path, stage: u8, artifact: &str) -> bool {
+    root.join(artifact).is_file() && matches!(pending_path(root, stage).try_exists(), Ok(false))
+}
+
 fn infer_stage(root: &Path, artifacts: &[(u8, &str)]) -> u8 {
     artifacts
         .iter()
-        .take_while(|(_, artifact)| root.join(artifact).is_file())
+        .take_while(|(stage, artifact)| stage_complete(root, *stage, artifact))
         .map(|(stage, _)| *stage)
         .last()
         .unwrap_or(0)
