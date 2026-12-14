@@ -63,20 +63,42 @@ rustamps describe-backends</code></pre>
       <h2>2. Create a writable run copy</h2>
       <pre><code class="language-bash">export SOURCE_DATASET=/path/to/source_dataset
 export RUN_DATASET=/path/to/run_dataset
-cp -a "$SOURCE_DATASET" "$RUN_DATASET"
-rustamps status --dataset "$RUN_DATASET"</code></pre>
+# Choose a destination that does not exist.
+if [ -d "$SOURCE_DATASET" ] &amp;&amp; [ ! -e "$RUN_DATASET" ]; then
+  cp -a "$SOURCE_DATASET" "$RUN_DATASET"
+else
+  echo "Check source and choose a new destination." &gt;&amp;2
+fi</code></pre>
+      <p>The shell example above is for Linux or macOS. Check that the copy succeeded before continuing. On Windows, copy the complete source directory to a new run directory with your file manager. Keep hidden files, including pending markers and checkpoints. Never use your reference tree as the writable run directory.</p>
       <p>For an unprepared compatible SNAP export, follow the <a href="inputs.html">input-data guide</a>, then run <span class="code-inline">rustamps prep snap --dataset "$RUN_DATASET"</span>.</p>
+      <p>For prepared patches, skip preparation. In both cases, inspect the dataset after preparation.</p>
+      <pre><code>rustamps status --dataset "$RUN_DATASET"</code></pre>
+      <p>In PowerShell, set <code>$RUN_DATASET = 'D:\data\run'</code> to the copied directory. Enter multiline commands on one line without the trailing backslashes.</p>
     </section>
 
     <section class="card">
       <h2>3. Rehearse and execute</h2>
-      <pre><code class="language-bash">rustamps run --dataset "$RUN_DATASET" --start-step 1 --end-step 8 --dry-run
-rustamps run --dataset "$RUN_DATASET" --start-step 1 --end-step 8</code></pre>
+      <div class="warning"><strong>Explicit rerun.</strong> A positive start step recomputes the requested range and invalidates dependent outputs. Use the execution command for a fresh run or a deliberate rerun. A dry run lists the plan without executing the stages.</div>
+      <pre><code class="language-bash">rustamps run --dataset "$RUN_DATASET" --start-step 1 --end-step 8 --dry-run</code></pre>
+      <p>Check the dataset path and stage range. If the plan is correct, execute it.</p>
+      <pre><code>rustamps run --dataset "$RUN_DATASET" --start-step 1 --end-step 8</code></pre>
+
       <p>An interrupted Stage 6 resumes from matching atomic checkpoints. To resume the whole pipeline from existing completion artifacts, use <span class="code-inline">--start-step 0</span>.</p>
     </section>
 
     <section class="card">
+      <h2>Continue an interrupted run</h2>
+      <pre><code>rustamps status --dataset "$RUN_DATASET"
+rustamps run --dataset "$RUN_DATASET" --start-step 0 --end-step 8 --dry-run</code></pre>
+      <p>Check the dataset path and stage range. If the plan is correct, execute it.</p>
+      <pre><code>rustamps run --dataset "$RUN_DATASET" --start-step 0 --end-step 8</code></pre>
+      <p>Keep the same configuration, input files, and acquisition manifest. If you used <code>--config FILE</code>, pass it before <code>run</code> again. Matching Stage 6 checkpoints can be reused. Pending markers identify work that must be repeated. After a deliberate Stage 6 rerun, resume refreshes Stage 7 before Stage 8.</p>
+      <p>Inspect <code>phuw2.mat</code> after Stage 6, <code>scla2.mat</code> and <code>scla2.npz</code> after Stage 7, and <code>scn2.mat</code> after Stage 8. File presence alone does not establish scientific validity.</p>
+    </section>
+
+    <section class="card">
       <h2>4. Verify</h2>
+      <p>Use an independent reference tree with the same input stack and expected MAT products. If you have no reference, record the run as unverified. Comparing a directory to itself provides no evidence of agreement.</p>
       <pre><code class="language-bash">rustamps verify \
   --run "$RUN_DATASET" \
   --golden /path/to/reference_dataset</code></pre>
@@ -86,7 +108,8 @@ rustamps run --dataset "$RUN_DATASET" --start-step 1 --end-step 8</code></pre>
     <section class="card">
       <h2>Optional faster Stage 6 grid</h2>
       <pre><code class="language-bash">rustamps --config configs/stage6-fast.yaml run \
-  --dataset "$RUN_DATASET" --start-step 6 --end-step 8</code></pre>
+  --dataset /path/to/experiment_copy --start-step 6 --end-step 8</code></pre>
+      <p>This command deliberately reruns Stages 6–8. The profile path is relative to the repository checkout. Run this experiment on a separate writable copy and retain a default-grid result as reference.</p>
       <p>The fast and balanced profiles coarsen the grid but keep the integer-flow solve converged. Validate either profile scientifically against a strict-grid result for the dataset.</p>
     </section>
   </main>

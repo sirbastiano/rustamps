@@ -48,10 +48,22 @@
   </aside>
   <main class="content">
     <div class="breadcrumb">Home / Usage</div>
-    <h1>Native command workflows</h1>
+    <h1>Run, resume or recompute</h1>
 
     <section class="card">
-      <h2>Inspect inputs and state</h2>
+      <h2>Choose a starting point</h2>
+      <p>Replace <code>DATASET</code> with a writable copy. Keep the original export and the reference tree separate. Use one writer per dataset.</p>
+      <table>
+        <thead><tr><th>Available data</th><th>Next action</th><th>Check first</th></tr></thead>
+        <tbody>
+          <tr><td>SNAP export only</td><td><a href="inputs.html">Prepare patches</a></td><td>One reference date and matching raster dimensions.</td></tr>
+          <tr><td>Fresh patches</td><td><code>--start-step 1</code></td><td>Keep the acquisition manifest with each phase file.</td></tr>
+          <tr><td>Interrupted calculation</td><td><code>--start-step 0</code></td><td>Keep the same inputs, configuration and hidden state.</td></tr>
+          <tr><td>Changed PS selection</td><td><code>--start-step 3</code></td><td>Confirm the Stage 2 estimates remain valid. Repeat merging and all dependent stages.</td></tr>
+          <tr><td>Changed unwrap grid</td><td><code>--start-step 6</code></td><td>Use a separate copy. Match the prior Stage 7 feedback in both experiments.</td></tr>
+        </tbody>
+      </table>
+      <h3>Inspect inputs and state</h3>
       <pre><code class="language-bash">rustamps describe-backends
 rustamps describe-inputs --stage all
 rustamps status --dataset DATASET</code></pre>
@@ -60,12 +72,15 @@ rustamps status --dataset DATASET</code></pre>
 
     <section class="card">
       <h2>Plan, run, and resume</h2>
-      <pre><code class="language-bash">rustamps run --dataset DATASET --start-step 1 --end-step 8 --dry-run
-rustamps run --dataset DATASET --start-step 1 --end-step 8
-rustamps run --dataset DATASET --start-step 0 --end-step 8</code></pre>
+      <pre><code class="language-bash">rustamps run --dataset DATASET --start-step 1 --end-step 8 --dry-run</code></pre>
+      <p>Check the dataset path and stage range. If the plan is correct, execute it.</p>
+      <pre><code>rustamps run --dataset DATASET --start-step 1 --end-step 8</code></pre>
+      <h3>Resume an interrupted run</h3>
+      <p>Use this command only to continue existing work. Preview the remaining stages by adding <code>--dry-run</code>.</p>
+      <pre><code>rustamps run --dataset DATASET --start-step 0 --end-step 8</code></pre>
       <ul>
         <li>A positive start step recomputes the range and invalidates dependent later artifacts.</li>
-        <li>Start step <span class="code-inline">0</span> resumes from existing completion artifacts without a pending rerun.</li>
+        <li>Start step <span class="code-inline">0</span> skips completed work unless a pending marker requires a rerun.</li>
         <li><span class="code-inline">--cpu-workers N</span> bounds the native Rayon pool; zero uses the available CPU budget.</li>
         <li>Stage 6 resumes matching per-interferogram checkpoints and publishes <span class="code-inline">phuw2.mat</span> only when complete.</li>
       </ul>
@@ -79,12 +94,13 @@ rustamps run --dataset DATASET --start-step 6 --end-step 8</code></pre>
     </section>
 
     <section class="card">
-      <h2>Apply an explicit native profile</h2>
-      <pre><code class="language-bash">rustamps --config configs/native-kernels.yaml run \
-  --dataset DATASET --start-step 1 --end-step 8
+      <h2>Compare grid settings</h2>
+      <p>Start from two copies of the same completed Stage 5 dataset. In this example, <code>DEFAULT_RUN</code> and <code>COARSE_RUN</code> are different directories. Run from the repository root.</p>
+      <pre><code class="language-bash">rustamps run --dataset DEFAULT_RUN --start-step 6 --end-step 8
 
 rustamps --config configs/stage6-fast.yaml run \
-  --dataset DATASET --start-step 6 --end-step 8</code></pre>
+  --dataset COARSE_RUN --start-step 6 --end-step 8</code></pre>
+      <pre><code>rustamps --config configs/stage6-fast.yaml verify --run COARSE_RUN --golden DEFAULT_RUN --final-products-only</code></pre>
       <p>The fast profile coarsens Stage 6 grid spacing but retains converged flow optimization. Compare it scientifically with a strict-grid run before accepting it.</p>
     </section>
 

@@ -4,6 +4,24 @@
   const sidebar = document.querySelector('.sidebar');
   const content = document.querySelector('.content');
 
+  const lookup = document.querySelector('#lookup');
+  if (lookup) {
+    const input = lookup.querySelector('input');
+    const topics = document.querySelectorAll('#topics a');
+    const empty = document.querySelector('#manual [role="status"]');
+    lookup.hidden = false;
+    const topicList = document.querySelector('#topics');
+    input.addEventListener('input', () => {
+      const words = input.value.toLowerCase().trim().split(/\s+/);
+      for (const topic of topics) {
+        const text = (topic.textContent + ' ' + topic.dataset.keywords).toLowerCase();
+        topic.hidden = !words.every(word => text.includes(word));
+      }
+      topicList.hidden = !topicList.querySelector('a:not([hidden])');
+      empty.hidden = !topicList.hidden;
+    });
+  }
+
   if (sidebar) {
     sidebar.id = 'site-navigation';
     const mobile = window.matchMedia('(max-width: 980px)');

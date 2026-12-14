@@ -73,8 +73,9 @@ rustamps status --dataset /path/to/run_dataset</code></pre>
     <section class="card">
       <h2>Run or resume</h2>
       <pre><code class="language-bash">rustamps run --dataset /path/to/run_dataset \
-  --start-step 1 --end-step 8 --dry-run
-rustamps run --dataset /path/to/run_dataset \
+  --start-step 1 --end-step 8 --dry-run</code></pre>
+      <p>Check the dataset path and stage range. If the plan is correct, execute it.</p>
+      <pre><code>rustamps run --dataset /path/to/run_dataset \
   --start-step 1 --end-step 8</code></pre>
       <p>Use <span class="code-inline">--start-step 0</span> to resume from existing completion artifacts. Stage 6 also reuses only atomic per-interferogram checkpoints whose scientific fingerprint still matches.</p>
     </section>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#07101f" />
+  <meta name="theme-color" content="#212121" />
   <meta name="description" content="Rustamps: native Rust StaMPS persistent-scatterer processing, from SNAP preparation through scientific verification." />
   <meta property="og:title" content="Rustamps — native StaMPS processing" />
   <meta property="og:description" content="A standalone Rust CLI for the persistent-scatterer workflow." />
@@ -13,161 +13,100 @@
   <link rel="stylesheet" href="assets/styles.css" />
   <script defer src="assets/scripts.js"></script>
 </head>
-<body>
-<div class="site">
-  <aside class="sidebar">
-    <div class="logo">
-      <a href="index.html" aria-label="Rustamps documentation home">
-        <img class="brand-logo" src="assets/rustamps-logo.png" alt="" />
-        <h1>Rustamps</h1>
-      </a>
-    </div>
-    <small>Standalone Rust runtime</small>
-    <nav aria-label="Documentation">
-      <div class="nav-group"><h2>Start here</h2><ul class="nav-list">
-        <li><a href="index.html">Overview</a></li>
-        <li><a href="getting-started.html">Getting started</a></li>
-        <li><a href="installation.html">Installation</a></li>
-        <li><a href="quickstart.html">Quick start</a></li>
-        <li><a href="inputs.html">Inputs</a></li>
-      </ul></div>
-      <div class="nav-group"><h2>Guides</h2><ul class="nav-list">
-        <li><a href="usage.html">Run the pipeline</a></li>
-        <li><a href="configuration.html">Configuration</a></li>
-        <li><a href="pipeline-science-guide.html">Science guide</a></li>
-        <li><a href="verification.html">Verification</a></li>
-      </ul></div>
-      <div class="nav-group"><h2>Reference</h2><ul class="nav-list">
-        <li><a href="architecture.html">Architecture</a></li>
-        <li><a href="function-reference.html">Command reference</a></li>
-        <li><a href="api/pystamps.html">Historical API</a></li>
-      </ul></div>
-      <div class="nav-group"><h2>Project</h2><ul class="nav-list">
-        <li><a href="testing.html">Testing</a></li>
-        <li><a href="faq.html">FAQ</a></li>
-        <li><a href="changelog.html">Changelog</a></li>
-        <li><a href="contributing.html">Contributing</a></li>
-        <li><a href="https://github.com/sirbastiano/rustamps">GitHub ↗</a></li>
-      </ul></div>
+<body class="home">
+  <header>
+    <nav aria-label="Main">
+      <a class="wordmark" href="index.html"><img src="assets/rustamps-logo.png" alt="">Rustamps</a>
+      <a href="#manual">Manual</a>
+      <a href="pipeline-science-guide.html">Science</a>
+      <a href="function-reference.html">CLI reference</a>
+      <a href="https://github.com/sirbastiano/rustamps">GitHub ↗</a>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
-  </aside>
-
-  <main class="content">
-    <p class="callout">These pages describe the current 0.3.0 source tree. Published 0.3.0 packages can predate the unreleased integrity fixes. Build the current checkout to use those fixes.</p>
-    <section class="hero">
+  </header>
+  <main>
+    <div class="hero">
       <div class="hero-grid">
-        <div class="hero-copy">
-          <span class="eyebrow">Persistent-scatterer processing</span>
-          <h1>StaMPS science. <em>Rust speed.</em> One binary.</h1>
-          <p>
-            Prepare SNAP exports, run Stages 1–8, resume expensive work, and
-            compare recognized artifacts against a golden dataset without a Python, MATLAB, SNAPHU, Triangle,
-            or system-HDF5 runtime.
-          </p>
+        <div>
+          <span class="eyebrow">Single-master PSI &nbsp; / &nbsp; StaMPS</span>
+          <h1>From radar stacks<br><em>to unwrapped phase.</em></h1>
+          <p>Identify persistent scatterers, unwrap interferograms and estimate spatially correlated errors in eight stages.</p>
           <div class="hero-actions">
-            <a class="button" href="quickstart.html">Start processing →</a>
-            <a class="button secondary" href="https://anaconda.org/sirbastiano/rustamps">Download 0.3.0</a>
+            <a class="button" href="quickstart.html">Run a stack →</a>
+            <a href="installation.html">Install Rustamps ↓</a>
           </div>
         </div>
-        <div class="hero-mark">
-          <img src="assets/rustamps-logo.png" alt="Radar arcs and topographic contours forming the Rustamps mark" />
+        <figure>
+          <figcaption>01 / Interferogram stack <span>Illustration</span></figcaption>
+          <img src="assets/stack.svg" alt="Three marked scatterers at matching radar coordinates across three synthetic interferograms">
+        </figure>
+      </div>
+      <div class="spec"><span>Standalone Rust runtime</span><span>Linux / macOS / Windows</span><span>Source 0.3.0</span></div>
+    </div>
+    <div class="content">
+      <section id="manual">
+        <span class="eyebrow">01 / Documentation</span>
+        <h2>Find a procedure</h2>
+        <label hidden id="lookup">Filter by topic, flag or file
+          <input type="search" placeholder="Try --start-step, SCLA or phuw2.mat" aria-controls="topics">
+        </label>
+        <p role="status" hidden>No matches. Try a shorter keyword or <a href="function-reference.html">browse all commands</a>.</p>
+        <div id="topics" class="link-card-grid">
+          <a class="link-card" href="installation.html" data-keywords="remove uninstall upgrade windows linux macos rust version">
+            <h3>Install and update ↗</h3><p>Choose Conda or Cargo. Check PATH and the active binary.</p>
+          </a>
+          <a class="link-card" href="inputs.html" data-keywords="prep snap sentinel-1 rslc diff0 geo --master-date --amp-dispersion --force pscands.1.acquisitions patch.list">
+            <h3>Prepare SNAP data ↗</h3><p>Check SLC geometry, baseline pairs and acquisition dates.</p>
+          </a>
+          <a class="link-card" href="quickstart.html" data-keywords="getting started --dry-run --dataset">
+            <h3>Run a first stack ↗</h3><p>Copy the data, preview the plan and verify the run.</p>
+          </a>
+          <a class="link-card" href="usage.html" data-keywords="status run --start-step --end-step --cpu-workers pending checkpoint">
+            <h3>Resume or recompute ↗</h3><p>Decide which stages to repeat after an interruption.</p>
+          </a>
+          <a class="link-card" href="pipeline-science-guide.html" data-keywords="ps1.mat pm1.mat select1.mat weed1.mat ph2.mat ifgstd2.mat phuw2.mat scla2.mat scn2.mat stage 1 stage 2 stage 3 stage 4 stage 5 stage 6 stage 7 stage 8 scn clap insar">
+            <h3>Trace the phase ↗</h3><p>Follow PS selection, unwrapping, SCLA and noise estimation.</p>
+          </a>
+          <a class="link-card" href="configuration.html" data-keywords="yaml json --config parms.mat --cpu-workers stage6_grid_scale stage6_ifg_workers stage6_max_flow_passes cpu_workers tolerance rtol atol unwrap_grid_size fast balanced">
+            <h3>Configure the solver ↗</h3><p>Set workers, grid spacing and MAT parameters.</p>
+          </a>
+          <a class="link-card" href="verification.html" data-keywords="verify --golden --through-stage --final-products-only --profile strict scientific">
+            <h3>Compare results ↗</h3><p>Choose a reference, scope and numerical tolerances.</p>
+          </a>
+          <a class="link-card" href="function-reference.html" data-keywords="rustamps --help describe-inputs describe-backends prep snap status run verify --config --dataset --start-step --end-step --dry-run --force --master-date --amp-dispersion --range-patches --azimuth-patches --range-overlap --azimuth-overlap --cpu-workers --profile --golden --through-stage --final-products-only --run --stage --patch --stamps-root list-legacy stamps_root --version">
+            <h3>Command reference ↗</h3><p>Look up CLI flags, defaults and exit codes.</p>
+          </a>
+          <a class="link-card" href="faq.html" data-keywords="error path resume faq hdf5 gpu">
+            <h3>Troubleshoot ↗</h3><p>Diagnose missing files, solver errors and failed comparisons.</p>
+          </a>
         </div>
-      </div>
-    </section>
-
-    <div class="metric-grid" aria-label="Project highlights">
-      <div class="metric"><strong>1 binary</strong><span>No scientific subprocesses</span></div>
-      <div class="metric"><strong>8 stages</strong><span>Supported PS workflow end to end</span></div>
-      <div class="metric"><strong>6 targets</strong><span>Linux, macOS, and Windows builds</span></div>
-    </div>
-
-    <section>
-      <span class="eyebrow">The shortest path</span>
-      <h2>From exported rasters to verified products</h2>
-      <ol class="pipeline">
-        <li><strong>Prepare</strong><br />Discover SNAP exports and build a compatible dataset.</li>
-        <li><strong>Inspect</strong><br />Check status and preview planned stage completion artifacts.</li>
-        <li><strong>Process</strong><br />Run a contiguous range with transactional publication.</li>
-        <li><strong>Verify</strong><br />Compare structure and numerical output against a golden tree.</li>
-      </ol>
-    </section>
-
-    <section class="card">
-      <span class="eyebrow">Quick start</span>
-      <h2>Install, inspect, run</h2>
-      <pre><code>conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.3.0
+      </section>
+      <section>
+        <span class="eyebrow">02 / Data products</span>
+        <h2>Read the merged stack</h2>
+        <p>Stages 1–4 work inside each patch. Stage 5 merges retained points at the dataset root. Keep the merged PS order and acquisition dates when comparing the following arrays.</p>
+        <table>
+          <thead><tr><th>Stage</th><th>MAT file / key</th><th>Interpretation</th></tr></thead>
+          <tbody>
+            <tr><td><a href="pipeline-science-guide.html#stage-6">06 / Unwrap</a></td><td><code>phuw2.mat</code> / <code>ph_uw</code></td><td>Unwrapped phase in radians for each point and interferogram.</td></tr>
+            <tr><td><a href="pipeline-science-guide.html#stage-7">07 / SCLA</a></td><td><code>scla2.mat</code> / <code>ph_scla</code></td><td>Estimated phase contribution from spatially correlated look-angle error.</td></tr>
+            <tr><td><a href="pipeline-science-guide.html#stage-8">08 / SCN</a></td><td><code>scn2.mat</code> / <code>ph_scn_slave</code></td><td>Estimated spatially correlated noise. This array is not a displacement time series.</td></tr>
+          </tbody>
+        </table>
+        <p>All three arrays have one row per PS and one column per interferogram. Stage 8 also writes <code>ph_hpt</code> and <code>ph_ramp</code>. Their column counts follow the unwrap and deramp subsets respectively.</p>
+      </section>
+      <section>
+        <span class="eyebrow">03 / Environment</span>
+        <h2>Check the runtime</h2>
+        <pre><code>conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.3.0
 conda activate rustamps
-rustamps prep snap --dataset /data/run
-rustamps status --dataset /data/run
-rustamps run --dataset /data/run --start-step 1 --end-step 8
-rustamps verify --run /data/run --golden /data/golden</code></pre>
-      <p>
-        Prefer source builds? Install Rust 1.89+, clone the repository, and run
-        <span class="code-inline">cargo install --path . --locked</span>.
-      </p>
-    </section>
-
-    <section>
-      <span class="eyebrow">Built for long scientific runs</span>
-      <h2>Fast where it should be. Conservative where it matters.</h2>
-      <div class="feature-grid">
-        <article class="feature">
-          <h3>Native boundary</h3>
-          <p>Numerical kernels, MAT I/O, orchestration, and verification stay inside the Rust process.</p>
-        </article>
-        <article class="feature">
-          <h3>Atomic publication</h3>
-          <p>Completion markers appear only after an output bundle succeeds; reruns invalidate downstream state.</p>
-        </article>
-        <article class="feature">
-          <h3>Stage 6 resume</h3>
-          <p>Per-interferogram checkpoints are fingerprinted and checksummed before reuse.</p>
-        </article>
-        <article class="feature">
-          <h3>Fail-closed modes</h3>
-          <p>The native stages report an error when a requested scientific option is unsupported.</p>
-        </article>
-        <article class="feature">
-          <h3>Portable artifacts</h3>
-          <p>Conda packages cover x86_64 and ARM64 across the three desktop operating-system families.</p>
-        </article>
-        <article class="feature">
-          <h3>Golden-tree verifier</h3>
-          <p>Compare real, complex, wrapped-phase, sparse, character, NaN, and Inf data with reviewed tolerances.</p>
-        </article>
-      </div>
-      <div class="callout">
-        <strong>Historical oracle material:</strong> retained Python sources
-        reproduce references for audits but are never part of the production runtime.
-      </div>
-    </section>
-
-    <section>
-      <span class="eyebrow">Explore</span>
-      <h2>Pick a route through the docs</h2>
-      <div class="link-card-grid">
-        <a class="link-card" href="inputs.html"><h3>Prepare input data →</h3><p>Download Sentinel-1 SLC, process it in SNAP, and export the exact Gamma-format tree.</p></a>
-        <a class="link-card" href="installation.html"><h3>Install Rustamps →</h3><p>Conda, source builds, platforms, and runtime boundaries.</p></a>
-        <a class="link-card" href="pipeline-science-guide.html"><h3>Understand the science →</h3><p>Stages, products, checkpoints, supported modes, and tradeoffs.</p></a>
-        <a class="link-card" href="configuration.html"><h3>Tune a run →</h3><p>Worker limits, strict defaults, and explicit Stage 6 profiles.</p></a>
-        <a class="link-card" href="verification.html"><h3>Validate output →</h3><p>Strict comparison, stage-scoped checks, and tolerance profiles.</p></a>
-        <a class="link-card" href="architecture.html"><h3>Inspect architecture →</h3><p>Crate boundaries, state transitions, and publication safety.</p></a>
-        <a class="link-card" href="function-reference.html"><h3>Look up commands →</h3><p>The supported standalone CLI surface at a glance.</p></a>
-      </div>
-    </section>
-
-    <div class="download-strip">
-      <strong>Ready to run?</strong>
-      Download the native package from
-      <a href="https://anaconda.org/sirbastiano/rustamps">Anaconda.org</a>
-      or <a href="https://github.com/sirbastiano/rustamps">build from source</a>.
+rustamps --version
+rustamps describe-backends</code></pre>
+        <p>Published packages can predate the acquisition and resume fixes in the current source. For those fixes, use Rust 1.89+ and run <code>cargo install --path . --locked</code> from the repository root.</p>
+        <p><a href="getting-started.html">Getting started</a> · <a href="architecture.html">Architecture</a> · <a href="testing.html">Tests</a> · <a href="changelog.html">Changelog</a> · <a href="contributing.html">Contributing</a></p>
+        <p><a href="api/pystamps.html">Historical oracle material</a> documents the Python reference implementation. The installed CLI runs all stages in Rust.</p>
+      </section>
+      <footer class="site-footer">Rustamps / Apache-2.0</footer>
     </div>
-
-    <footer class="site-footer">
-      Rustamps documentation · Apache-2.0 · <span data-year></span>
-    </footer>
   </main>
-</div>
 </body>
 </html>

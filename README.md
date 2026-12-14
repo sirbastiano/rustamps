@@ -31,11 +31,25 @@ command reads and writes MATLAB files and runs the numerical stages in Rust.
 Python is used for the optional notebooks and for comparison with the historical
 implementation.
 
-![Rustamps processing stages](docs/assets/rustamps-workflow.png)
+| Start here | Scientific workflow | Operations |
+|---|---|---|
+| [Installation and updates](https://sirbastiano.github.io/rustamps/installation.html) | [Stage map and phase wrapping](https://sirbastiano.github.io/rustamps/pipeline-science-guide.html) | [CLI flags and exit codes](https://sirbastiano.github.io/rustamps/function-reference.html) |
+| [First run](https://sirbastiano.github.io/rustamps/quickstart.html) | [Verification and tolerances](https://sirbastiano.github.io/rustamps/verification.html) | [Troubleshooting](https://sirbastiano.github.io/rustamps/faq.html) |
+
+```mermaid
+flowchart LR
+  A[SNAP export] --> B[Prepare candidates]
+  B --> C[1–4 · Select PS per patch]
+  C --> D[5 · Merge]
+  D --> E[6 · Unwrap]
+  E --> F[7 · Estimate SCLA]
+  F --> G[8 · Estimate SCN]
+  F -. Feedback on rerun .-> E
+```
 
 ## Install
 
-The Conda development channel provides version 0.3.0 for x86_64 and ARM64 on
+The Conda development channel provides `rustamps` 0.3.0 for x86_64 and ARM64 on
 Linux, macOS, and Windows. Windows ARM64 is experimental. The Linux packages
 target glibc 2.17 or newer. The macOS packages target macOS 11 or newer.
 
@@ -44,6 +58,9 @@ conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.3.0
 conda activate rustamps
 rustamps --version
 ```
+
+Without activation, check the installed version with
+`conda run -n rustamps rustamps --version`.
 
 For the current source, including the unreleased acquisition-date and resume
 fixes, install from a checkout with Rust 1.89 or newer. Linux musl users can
@@ -57,8 +74,10 @@ rustamps --help
 ```
 
 Cargo installs the command in `$CARGO_HOME/bin`, usually `~/.cargo/bin` on
-Unix or `%USERPROFILE%\.cargo\bin` on Windows. The native CLI includes its MAT
-reader and phase-unwrapping solver. [Installation guide](docs/installation.html)
+Unix or `%USERPROFILE%\.cargo\bin` on Windows. On Unix, add
+`${CARGO_HOME:-$HOME/.cargo}/bin` to `PATH` if the shell cannot find the command.
+No Python environment or system HDF5 library is required.
+The native Stage 6 solver is self-contained and never executes SNAPHU. [Installation guide](docs/installation.html)
 
 ## Prepare and inspect a stack
 
@@ -141,7 +160,9 @@ rustamps --config configs/stage6-balanced.yaml verify --run /data/coarse --golde
 | Review changes in the source tree | [Changelog](docs/changelog.md) |
 
 The Rust workspace uses `Cargo.lock`. The separate Python comparison environment
-uses `oracle/uv.lock` and Python 3.12 or newer. From the repository root:
+uses `oracle/uv.lock` and Python 3.12 or newer. The setting
+`tool.uv.package = false` in `oracle/pyproject.toml` keeps that environment
+separate from the installable CLI. From the repository root:
 
 ```bash
 cargo fmt --all -- --check

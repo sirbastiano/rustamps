@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 440" fill="none">
+  <title>Single-master interferogram stack and persistent scatterers</title>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" stroke="#fff" stroke-opacity=".23"/>
+    </pattern>
+    <clipPath id="frame"><rect x="-144" y="-144" width="288" height="288"/></clipPath>
+    <path id="ring" d="M-91 8C-79-27-50-14-26-52S67-103 91-61 80 37 32 41-18 83-65 74-102 44-91 8Z"/>
+    <g id="band" stroke="#eee" stroke-width="1.8">
+      <use href="#ring"/>
+      <use href="#ring" transform="scale(.95)" opacity=".72"/>
+      <use href="#ring" transform="scale(.90)" opacity=".48"/>
+      <use href="#ring" transform="scale(.85)" opacity=".28"/>
+    </g>
+    <g id="layer" transform="matrix(.86 .42 -.72 .49 0 0)">
+      <rect x="-144" y="-144" width="288" height="288" fill="#303030" stroke="#eee" stroke-width="2"/>
+      <g clip-path="url(#frame)">
+        <g transform="translate(-18 6)">
+          <use href="#band" transform="scale(2.6)"/>
+          <use href="#band" transform="scale(2.1)"/>
+          <use href="#band" transform="scale(1.7)"/>
+          <use href="#band" transform="scale(1.35)"/>
+          <use href="#band" transform="scale(1.08)"/>
+          <use href="#band" transform="scale(.85)"/>
+          <use href="#band" transform="scale(.65)"/>
+          <use href="#band" transform="scale(.47)"/>
+          <use href="#band" transform="scale(.3)"/>
+          <use href="#band" transform="scale(.15)"/>
+        </g>
+      </g>
+      <rect x="-144" y="-144" width="288" height="288" fill="url(#grid)"/>
+    </g>
+    <g id="ps" fill="white" stroke="#212121" stroke-width="2">
+      <circle r="5"/><circle cy="64" r="5"/><circle cy="128" r="5"/>
+      <path d="M0 5V59M0 69V123" stroke="#fff" stroke-width="1.4" stroke-dasharray="3 3"/>
+    </g>
+  </defs>
+  <path d="M16 20h12m-6-6v12m490-6h12m-6-6v12M16 420h12m-6-6v12m490-6h12m-6-6v12" stroke="#888"/>
+  <use href="#layer" x="270" y="284" opacity=".5"/>
+  <use href="#layer" x="270" y="220" opacity=".8"/>
+  <use href="#layer" x="270" y="156"/>
+  <use href="#ps" x="155" y="151"/>
+  <use href="#ps" x="244" y="210"/>
+  <use href="#ps" x="371" y="135"/>
+  <path d="M371 129V61L404 28H490" stroke="#fff"/>
+  <text x="406" y="20" fill="#fff" font-family="monospace" font-size="15">PS / 03</text>
+</svg>

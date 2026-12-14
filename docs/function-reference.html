@@ -48,25 +48,99 @@
   </aside>
   <main class="content">
     <div class="breadcrumb">Home / Command reference</div>
-    <h1>Native public interface</h1>
-    <p>The supported interface is the standalone Rust command. There is no production Python function API.</p>
+    <h1>Every command and flag</h1>
+    <p>The standalone <code>rustamps</code> command is the production interface. This reference follows the current Rust CLI declarations. Commands emit JSON on standard output and errors on standard error.</p>
+    <nav class="card" aria-label="Command index"><a href="#global">Global options</a> · <a href="#status">status</a> · <a href="#run">run</a> · <a href="#prep">prep snap</a> · <a href="#verify">verify</a> · <a href="#inspect">Inspection</a> · <a href="#exit">Exit codes</a></nav>
     <section class="card">
-      <h2>Commands</h2>
-      <pre><code class="language-bash">rustamps status --dataset DATASET
-rustamps run --dataset DATASET --start-step 1 --end-step 8
-rustamps prep snap --dataset DATASET
-rustamps verify --run RUN --golden GOLDEN
-rustamps describe-backends
-rustamps describe-inputs --stage all
+      <h2 id="global">Global options</h2>
+      <p>Use a configuration file for runtime controls and verification tolerances. Dataset science parameters live in <code>parms.mat</code>. The configuration is loaded before command execution, including inspection commands.</p>
+      <pre><code>rustamps [--config CONFIG] COMMAND</code></pre>
+      <div class="table-wrap"><table><thead>
+      <tr><th>Keyword or flag</th><th>Value / default</th><th>Behavior</th></tr></thead><tbody>
+      <tr><td><code>--config</code></td><td>Optional path</td><td>YAML or JSON. Unknown fields and unsupported settings fail loading. This global flag can appear before or after a subcommand.</td></tr>
+      <tr><td><code>--help, -h</code></td><td>No value</td><td>Show help for the selected command. Use rustamps run --help for run flags.</td></tr>
+      <tr><td><code>--version, -V</code></td><td>No value</td><td>Show the binary version at the top level.</td></tr></tbody></table></div>
+    </section>
+    <section class="card">
+      <h2 id="status">status — inspect a dataset</h2>
+      <p>Read the dataset layout and completion state without changing its files. Use this before selecting a run range.</p>
+      <pre><code>rustamps status --dataset /data/run</code></pre>
+      <div class="table-wrap"><table><thead>
+      <tr><th>Keyword or flag</th><th>Value / default</th><th>Behavior</th></tr></thead><tbody>
+      <tr><td><code>--dataset</code></td><td>Required path</td><td>Dataset root to inspect.</td></tr></tbody></table></div>
+    </section>
+    <section class="card">
+      <h2 id="run">run — plan or execute stages</h2>
+      <p>The default range is 1–8. A positive start step recomputes that range and invalidates dependent products. Start step 0 resumes. Pending stages run again even when an older completion artifact remains.</p>
+      <pre><code>rustamps run --dataset /data/run --start-step 0 --end-step 8</code></pre>
+      <div class="table-wrap"><table><thead>
+      <tr><th>Keyword or flag</th><th>Value / default</th><th>Behavior</th></tr></thead><tbody>
+      <tr><td><code>--dataset</code></td><td>Required path</td><td>Writable dataset root containing prepared patches or applicable merged products.</td></tr>
+      <tr><td><code>--start-step</code></td><td>Integer 0–8. Default 1.</td><td>0 resumes from existing state. Positive values request recomputation.</td></tr>
+      <tr><td><code>--end-step</code></td><td>Integer 1–8. Default 8.</td><td>Inclusive final stage. Must be at least start-step.</td></tr>
+      <tr><td><code>--dry-run</code></td><td>Flag. Default false.</td><td>Return the planned stages without modifying the dataset.</td></tr>
+      <tr><td><code>--cpu-workers</code></td><td>Non-negative integer. Default from configuration.</td><td>Override runtime.cpu_workers for this run. 0 uses the available CPU budget.</td></tr></tbody></table></div>
+    </section>
+<div class="warning"><strong>Rerun effects</strong>
+      <p>A positive start step can remove outputs that depend on the old result. A patch-stage rerun also invalidates merged products. Preserve hidden pending markers and checkpoints when copying an interrupted run. See <a href="usage.html">Run the pipeline</a>.</p></div>
+    <section class="card">
+      <h2 id="prep">prep snap — prepare SNAP exports</h2>
+      <p>Read a compatible SNAP export and write candidate patch inputs. Keep the source dataset separately from the writable processing copy.</p>
+      <pre><code>rustamps prep snap --dataset /data/run --master-date 20200115</code></pre>
+      <div class="table-wrap"><table><thead>
+      <tr><th>Keyword or flag</th><th>Value / default</th><th>Behavior</th></tr></thead><tbody>
+      <tr><td><code>--dataset</code></td><td>Required path</td><td>Root of the compatible SNAP export.</td></tr>
+      <tr><td><code>--master-date</code></td><td>Optional YYYYMMDD</td><td>Reference acquisition date. Supply it when inference is ambiguous.</td></tr>
+      <tr><td><code>--amp-dispersion</code></td><td>Finite number ≥ 0. Default 0.4.</td><td>Candidate amplitude-dispersion threshold.</td></tr>
+      <tr><td><code>--range-patches</code></td><td>Positive integer. Default 1.</td><td>Number of patches across range.</td></tr>
+      <tr><td><code>--azimuth-patches</code></td><td>Positive integer. Default 1.</td><td>Number of patches across azimuth.</td></tr>
+      <tr><td><code>--range-overlap</code></td><td>Non-negative integer. Default 50.</td><td>Range overlap in pixels.</td></tr>
+      <tr><td><code>--azimuth-overlap</code></td><td>Non-negative integer. Default 50.</td><td>Azimuth overlap in pixels.</td></tr>
+      <tr><td><code>--force</code></td><td>Flag. Default false.</td><td>Replace existing target patch directories, including their prior stage outputs.</td></tr></tbody></table></div>
+    </section>
+<p>Prepared phase columns retain their date pairs in <code>pscands.1.acquisitions</code>. Keep this file with <code>pscands.1.ph</code>. See <a href="inputs.html">Input layout</a> for rasters and metadata.</p>
+    <section class="card">
+      <h2 id="verify">verify — compare scientific artifacts</h2>
+      <p>Compare recognized MAT artifacts in the golden tree with matching run artifacts. The golden tree defines the comparison set. This command checks agreement with that reference, not the physical validity of the reference.</p>
+      <pre><code>rustamps verify --run /data/run --golden /data/golden --through-stage 6</code></pre>
+      <div class="table-wrap"><table><thead>
+      <tr><th>Keyword or flag</th><th>Value / default</th><th>Behavior</th></tr></thead><tbody>
+      <tr><td><code>--run</code></td><td>Required path</td><td>Processing result tree.</td></tr>
+      <tr><td><code>--golden</code></td><td>Required path</td><td>Reference tree. Missing run artifacts fail verification.</td></tr>
+      <tr><td><code>--profile</code></td><td>strict or scientific. Default from configuration, normally strict.</td><td>Override the verification profile during configuration loading.</td></tr>
+      <tr><td><code>--through-stage</code></td><td>Integer 1–8. Optional.</td><td>Restrict expected artifacts and comparisons to this completed stage prefix.</td></tr>
+      <tr><td><code>--final-products-only</code></td><td>Flag. Default false.</td><td>Exclude selected grid/cache and smoothing intermediates while retaining the final products for included stages.</td></tr></tbody></table></div>
+    </section>
+<p>The JSON result includes <code>ok</code>, <code>profile</code>, <code>through_stage</code>, <code>final_products_only</code>, <code>checked</code>, <code>failed</code>, and <code>tolerated</code>. Inspect the comparison count and scope alongside the pass/fail result. The Stage 7 NPZ export is outside MAT comparison.</p>
+      <pre><code>rustamps --config configs/stage6-fast.yaml verify --run /data/coarse --golden /data/strict --profile scientific --final-products-only --through-stage 6</code></pre>
+      <p>Scientific mode permits only explicitly configured bounded outliers. See <a href="verification.html">Verification</a> and <a href="configuration.html">Configuration</a>.</p>
+    <section class="card">
+      <h2 id="inspect">Inspection commands</h2>
+      <p>These commands report native capabilities, stage scopes, or source script paths.</p>
+      <pre><code>rustamps describe-backends
+rustamps describe-inputs --stage 1,6,8 --dataset /data/run --patch PATCH_1
 rustamps list-legacy --stamps-root /path/to/StaMPS</code></pre>
+      <div class="table-wrap"><table><thead>
+      <tr><th>Keyword or flag</th><th>Value / default</th><th>Behavior</th></tr></thead><tbody>
+      <tr><td><code>describe-backends</code></td><td>No command-specific flags</td><td>Report the native provider, the auto alias, and the empty external runtime dependency list.</td></tr>
+      <tr><td><code>describe-inputs --stage</code></td><td>all or comma-separated stages 1–8. Default all.</td><td>Report patch scope for stages 1–5 and merged scope for 6–8. Whitespace around numbers is accepted. all is case-insensitive.</td></tr>
+      <tr><td><code>describe-inputs --dataset</code></td><td>Optional path</td><td>Echo the Stage 1 target. This does not inspect dataset contents. Use status for actual layout inspection.</td></tr>
+      <tr><td><code>describe-inputs --patch</code></td><td>String. Default PATCH_1.</td><td>Patch name echoed with the optional dataset target.</td></tr>
+      <tr><td><code>list-legacy --stamps-root</code></td><td>Required path or STAMPS_ROOT environment variable</td><td>Recursively list sorted .m, .csh, and .sh paths. Does not execute those scripts.</td></tr></tbody></table></div>
     </section>
     <section class="card">
-      <h2>Full reference</h2>
-      <p>See the maintained <a href="https://github.com/sirbastiano/rustamps/blob/HEAD/docs/function_reference.md">Native Command and Configuration Reference</a> for options, stage-range behavior, verification profiles, and accepted configuration fields.</p>
+      <h2 id="exit">Exit codes and automation</h2>
+      <div class="table-wrap"><table><thead>
+      <tr><th>Code</th><th>Meaning</th></tr></thead><tbody>
+      <tr><td>0</td><td>Successful command, help, or version request.</td></tr>
+      <tr><td>1</td><td>Application error, configuration failure, failed pipeline stage, or failed verification.</td></tr>
+      <tr><td>2</td><td>CLI parsing error, such as a missing required flag or invalid enumerated value.</td></tr></tbody></table></div>
+      <p>Validation location matters. For example, an invalid verify stage is rejected by the CLI parser, while an invalid run range is rejected by the pipeline. Capture standard output separately from standard error when saving a JSON report.</p>
+      <pre><code>rustamps verify --run /data/run --golden /data/golden &gt; verification.json</code></pre>
     </section>
-    <section class="card">
-      <h2>Historical API pages</h2>
-      <p>Pages named after Python modules document the isolated historical oracle only. They are not installable production APIs or runtime fallbacks.</p>
+    <section class="card"><h2>Configuration and implementation</h2>
+      <p>Use <a href="configuration.html">Configuration</a> for scientific parameter keys and <a href="pipeline-science-guide.html">Science guide</a> for stage meaning. The <a href="function_reference.md">Markdown reference</a> also covers runtime and tolerance fields. CLI declarations are in <a href="https://github.com/sirbastiano/rustamps/blob/HEAD/crates/rustamps-cli/src/main.rs">main.rs</a> and <a href="https://github.com/sirbastiano/rustamps/blob/HEAD/crates/rustamps-cli/src/commands.rs">commands.rs</a>.</p>
+      <p><a href="api/pystamps.html">Historical Python API pages</a> describe the isolated development oracle. The installed command has no production Python API.</p>
     </section>
   </main>
 </div>

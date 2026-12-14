@@ -73,6 +73,25 @@
       <p><code>--through-stage N</code> limits recognized artifacts to stages through N. <code>--final-products-only</code> excludes root unwrap and smoothing intermediates. Patch artifacts remain in scope.</p>
       <p>The Python oracle verifier compares selected non-MAT files by content and sparse matrices by dimensions and stored values. Notebook comparisons reject unexpected nonfinite values and zero-magnitude phase mismatches.</p>
     </section>
+    <section class="card" id="worked-example">
+      <span class="eyebrow">Reproducible validation</span>
+      <h2>Isolate the first differing stage</h2>
+      <p>Use the same acquisition order, point identities, interferogram exclusions, and parameter files in the candidate and reference trees. Preserve an unchanged reference. Complete the candidate stages before comparison.</p>
+      <pre><code>rustamps status --dataset /data/run
+rustamps verify --run /data/run --golden /data/golden \
+  --through-stage 6 &gt; verification-stage6.json</code></pre>
+      <p>Retain the JSON report and command exit status. Inspect <code>checked</code> and <code>failed</code>. The verifier covers recognized MAT products present in the reference. An incomplete reference provides limited evidence even when its comparisons pass. Stage 7 NPZ exports remain outside MAT comparison.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Finding</th><th>Investigation</th></tr></thead>
+        <tbody>
+          <tr><td>Missing product</td><td>Check stage completion and reference scope.</td></tr>
+          <tr><td>Dimensions or identity keys differ</td><td>Check acquisition order, PS selection, patch merge, and excluded interferograms.</td></tr>
+          <tr><td>Numeric mismatch</td><td>Locate the first differing stage and compare its parameters before changing tolerances.</td></tr>
+          <tr><td>Scientific outliers accepted</td><td>Retain the per-key limits and inspect affected PS and interferograms before interpretation.</td></tr>
+        </tbody>
+      </table></div>
+      <p>With the documented defaults <code>atol=1e-7</code> and <code>rtol=1e-5</code>, an ordinary real-valued key with reference value 2 permits an absolute error of 0.0000201. An error of 0.00001 passes this numeric rule. An error of 0.00003 fails. Identity keys still require exact equality. For wrapped real phase, the verifier uses the cyclic difference and the absolute tolerance alone. It cannot remove a cycle error in unwrapped <code>ph_uw</code>.</p>
+    </section>
     <section class="card">
       <h2>Acceptance rule</h2>
       <p>A successful run command is not a parity claim. Retain the verifier report, configuration, source fingerprint, and performance profile with scientific results.</p>

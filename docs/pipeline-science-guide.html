@@ -18,25 +18,29 @@
     </div>
     <small>Standalone Rust runtime</small>
     <nav aria-label="Documentation">
-      <div class="nav-group"><h2>Start here</h2><ul class="nav-list">
+      <div class="nav-group">
+      <h2>Start here</h2><ul class="nav-list">
         <li><a href="index.html">Overview</a></li>
         <li><a href="getting-started.html">Getting started</a></li>
         <li><a href="installation.html">Installation</a></li>
         <li><a href="quickstart.html">Quick start</a></li>
         <li><a href="inputs.html">Inputs</a></li>
       </ul></div>
-      <div class="nav-group"><h2>Guides</h2><ul class="nav-list">
+      <div class="nav-group">
+      <h2>Guides</h2><ul class="nav-list">
         <li><a href="usage.html">Run the pipeline</a></li>
         <li><a href="configuration.html">Configuration</a></li>
         <li><a href="pipeline-science-guide.html">Science guide</a></li>
         <li><a href="verification.html">Verification</a></li>
       </ul></div>
-      <div class="nav-group"><h2>Reference</h2><ul class="nav-list">
+      <div class="nav-group">
+      <h2>Reference</h2><ul class="nav-list">
         <li><a href="architecture.html">Architecture</a></li>
         <li><a href="function-reference.html">Command reference</a></li>
         <li><a href="api/pystamps.html">Historical API</a></li>
       </ul></div>
-      <div class="nav-group"><h2>Project</h2><ul class="nav-list">
+      <div class="nav-group">
+      <h2>Project</h2><ul class="nav-list">
         <li><a href="testing.html">Testing</a></li>
         <li><a href="faq.html">FAQ</a></li>
         <li><a href="changelog.html">Changelog</a></li>
@@ -51,6 +55,35 @@
     <h1>What every pipeline step does</h1>
     <p>Rustamps implements the supported single-master persistent-scatterer workflow as eight native stages. Stages 1–4 work independently inside each patch, Stage 5 finishes each patch and joins them, and Stages 6–8 work on the merged dataset.</p>
 
+    <nav class="card" aria-label="Pipeline stages">
+      <h2>Follow the data</h2>
+      <ol class="pipeline">
+      <li><a href="#stage-1">Organize</a></li>
+      <li><a href="#stage-2">Estimate stability</a></li>
+      <li><a href="#stage-3">Select</a></li>
+      <li><a href="#stage-4">Weed</a></li>
+      <li><a href="#stage-5">Merge</a></li>
+      <li><a href="#stage-6">Unwrap</a></li>
+      <li><a href="#stage-7">Estimate SCLA</a></li>
+      <li><a href="#stage-8">Estimate SCN</a></li>
+      </ol><p>Patch observations → selected PS → merged scene → unwrapped phase → correction estimates.</p></nav>
+    <section class="card">
+      <h2>Cycle ambiguity and interpretation</h2>
+      <p>A continuous phase change from 0.8π to 1.2π appears as a jump from 0.8π to −0.8π in wrapped observations. Adding 2π to the second value restores continuity. Stage 6 estimates these integer cycle corrections across the spatial network and interferogram stack.</p>
+      <figure>
+        <svg viewBox="0 0 760 310" role="img" aria-labelledby="phase-title phase-desc" style="width:100%;height:auto">
+          <title id="phase-title">Continuous and wrapped phase</title>
+          <desc id="phase-desc">A continuous phase ramp rises from zero to two pi. The wrapped phase jumps at pi. Schematic example.</desc>
+          <rect width="760" height="310" fill="#f0f0f0"/>
+          <g stroke="#d4d4d8"><path d="M80 55H700M80 145H700M80 235H700"/><path d="M80 45V245M390 45V245M700 45V245"/></g>
+          <g font-family="Helvetica,Arial,sans-serif" font-size="15" fill="#262629"><text x="38" y="60">2π</text><text x="42" y="150">0</text><text x="30" y="240">−2π</text><text x="80" y="275">Start</text><text x="570" y="275">Relative position</text></g>
+          <path d="M80 145L700 55" stroke="#262629" stroke-width="3" fill="none"/>
+          <path d="M80 145L390 100M390 190L700 145" stroke="#62626a" stroke-width="3" stroke-dasharray="8 5" fill="none"/>
+          <path d="M390 100V190" stroke="#62626a" stroke-dasharray="3 4"/>
+          <g fill="#262629" font-family="Helvetica,Arial,sans-serif" font-size="15"><text x="440" y="48">Continuous phase</text><text x="490" y="190">Wrapped phase</text><text x="400" y="125">2π jump</text></g>
+        </svg>
+      <figcaption>Schematic phase ramp. The dashed curve shows wrapped phase. The jump represents one cycle. Values are illustrative and are not validation results.</figcaption></figure>
+      <p>Unwrapped phase contains deformation, residual geometry, atmospheric contributions, and noise. Stages 7 and 8 estimate particular correction terms. Spatial smoothness alone does not establish displacement. Inspect network connectivity, reference choice, correction terms, and comparison tolerances before interpreting a result.</p></section>
     <section class="card">
       <h2>A small glossary</h2>
       <ul>
@@ -78,7 +111,7 @@
     </section>
 
     <section class="card">
-      <h2>Stage 1 — organize the observations</h2>
+      <h2 id="stage-1">Stage 1 — organize the observations</h2>
       <p><strong>Question answered:</strong> what was observed at every candidate point, on which dates, and at what position?</p>
       <ol>
         <li>Read candidate row/column, wrapped complex phase, longitude/latitude, height, and amplitude dispersion.</li>
@@ -92,7 +125,7 @@
     </section>
 
     <section class="card">
-      <h2>Stage 2 — estimate phase stability</h2>
+      <h2 id="stage-2">Stage 2 — estimate phase stability</h2>
       <p><strong>Question answered:</strong> which candidates have phase that can be explained consistently, rather than mostly by noise?</p>
       <ol>
         <li>Remove the reference phase so every interferogram uses the same phase origin.</li>
@@ -105,7 +138,7 @@
     </section>
 
     <section class="card">
-      <h2>Stage 3 — select persistent scatterers</h2>
+      <h2 id="stage-3">Stage 3 — select persistent scatterers</h2>
       <p><strong>Question answered:</strong> where should the coherence cutoff be, and which candidates clear it?</p>
       <ol>
         <li>Group candidates by amplitude dispersion so points with similar amplitude behavior are compared fairly.</li>
@@ -117,7 +150,7 @@
     </section>
 
     <section class="card">
-      <h2>Stage 4 — weed unreliable or redundant points</h2>
+      <h2 id="stage-4">Stage 4 — weed unreliable or redundant points</h2>
       <p><strong>Question answered:</strong> which selected points remain trustworthy when their location and temporal noise are considered?</p>
       <ol>
         <li>Apply the Stage 3 keep mask and, when requested, keep only the best member of a group of adjacent candidates.</li>
@@ -130,7 +163,7 @@
     </section>
 
     <section class="card">
-      <h2>Stage 5 — promote and merge the patches</h2>
+      <h2 id="stage-5">Stage 5 — promote and merge the patches</h2>
       <p><strong>Question answered:</strong> how do the independently cleaned patches become one scene without duplicated overlap points?</p>
       <ol>
         <li>Apply all selection and weeding masks to phase, geometry, baseline, height, and model arrays.</li>
@@ -144,7 +177,7 @@
     </section>
 
     <section class="card">
-      <h2>Stage 6 — unwrap the phase</h2>
+      <h2 id="stage-6">Stage 6 — unwrap the phase</h2>
       <p><strong>Question answered:</strong> how many whole 2π cycles are missing from the wrapped phase at each point and date?</p>
       <ol>
         <li>Load merged phase and geometry, exclude the reference and any deliberately dropped interferograms, and apply available phase corrections.</li>
@@ -158,7 +191,7 @@
     </section>
 
     <section class="card">
-      <h2>Stage 7 — estimate spatially correlated look-angle error</h2>
+      <h2 id="stage-7">Stage 7 — estimate spatially correlated look-angle error</h2>
       <p><strong>Question answered:</strong> how much of the unwrapped phase still follows baseline because the elevation/look angle is slightly wrong?</p>
       <ol>
         <li>Optionally remove a degree-1 spatial ramp and center phase on the configured geographic reference area.</li>
@@ -171,7 +204,7 @@
     </section>
 
     <section class="card">
-      <h2>Stage 8 — estimate space-time correlated noise</h2>
+      <h2 id="stage-8">Stage 8 — estimate space-time correlated noise</h2>
       <p><strong>Question answered:</strong> what broad phase pattern is shared by nearby points and varies through time?</p>
       <ol>
         <li>Start from unwrapped phase and subtract the Stage 7 SCLA, constant, and optional ramp terms.</li>

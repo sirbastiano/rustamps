@@ -165,6 +165,26 @@ tolerance:
       <div class="warning"><strong>Single-master contract:</strong> keep <span class="code-inline">small_baseline_flag=false</span>. Unsupported branches fail before publication rather than being approximated.</div>
     </section>
 
+    <section class="card" id="worker-evidence">
+      <span class="eyebrow">Historical measurement</span>
+      <h2>Choose workers before changing the grid</h2>
+      <p>Worker count changes scheduling. Grid scale changes the scientific calculation. First measure a worker setting that fits available memory. Then assess grid changes with a reference comparison.</p>
+      <figure>
+        <svg viewBox="0 0 720 240" role="img" aria-labelledby="worker-title worker-desc" xmlns="http://www.w3.org/2000/svg">
+          <title id="worker-title">Historical Stage 6 time by worker count</title>
+          <desc id="worker-desc">One worker took 813.72 seconds, two took 462.60 seconds, and four took 254.48 seconds on one 77,850-point, 76-interferogram dataset. Bars start at zero. These are historical results.</desc>
+          <g fill="#62626a" font-family="Arial, sans-serif" font-size="14">
+            <text x="115" y="24">Stage 6 wall time · seconds · lower is faster</text>
+            <text x="15" y="72">1 worker</text><text x="15" y="127">2 workers</text><text x="15" y="182">4 workers</text>
+            <text x="115" y="225">0</text><text x="280" y="225">300</text><text x="450" y="225">600</text><text x="615" y="225">900 s</text>
+          </g>
+          <path d="M115 40V202H625" fill="none" stroke="#62626a"/>
+          <g fill="#262629"><rect x="115" y="48" width="461.1" height="32"/><rect x="115" y="103" width="262.1" height="32"/><rect x="115" y="158" width="144.2" height="32"/></g>
+          <g fill="#262629" font-family="Arial, sans-serif" font-size="14"><text x="585" y="70">813.72</text><text x="387" y="125">462.60</text><text x="269" y="180">254.48</text></g>
+        </svg>
+        <figcaption>One audited dataset at the converged 200 m grid. The four-worker run used 727,875,584 bytes peak RSS. Source and limits are in the <a href="scientific_audit.md">scientific audit</a>. These measurements precede later integrity fixes and do not predict performance on another machine or stack.</figcaption>
+      </figure>
+    </section>
     <section class="card">
       <h2>Checked profiles</h2>
       <ul>
