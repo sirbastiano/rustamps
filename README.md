@@ -12,7 +12,6 @@
     <a href="https://anaconda.org/sirbastiano/rustamps"><img src="https://anaconda.org/sirbastiano/rustamps/badges/version.svg" alt="Anaconda version" /></a>
     <a href="https://anaconda.org/sirbastiano/rustamps"><img src="https://anaconda.org/sirbastiano/rustamps/badges/downloads.svg" alt="Anaconda downloads" /></a>
     <a href="https://anaconda.org/sirbastiano/rustamps"><img src="https://anaconda.org/sirbastiano/rustamps/badges/platforms.svg" alt="Supported Conda platforms" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/github/license/sirbastiano/rustamps?color=4de2d0" alt="Apache-2.0 license" /></a>
     <img src="https://img.shields.io/badge/Rust-1.89%2B-f26b38?logo=rust&logoColor=white" alt="Rust 1.89 or newer" />
   </p>
 
@@ -172,6 +171,11 @@ uv lock --project oracle --check
 
 See the [contribution guide](CONTRIBUTING.md) for the oracle tests and the
 [documentation site](https://sirbastiano.github.io/rustamps/) for the full manual.
+
+## Authors
+
+- Roberto Del Prete
+- José Manuel Delgado Blasco
 
 ## License
 
