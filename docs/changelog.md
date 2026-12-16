@@ -4,7 +4,7 @@ Changes that affect scientific output, artifacts, or the supported workflow.
 Parity statements refer to the reference run `InSAR_dataset_test`
 (Hugging Face revision `cabed239`) and StaMPS revision `c159eb8`.
 
-## Unreleased
+## 0.4.0
 
 ### Parameters
 

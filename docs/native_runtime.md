@@ -23,13 +23,13 @@ authoritative runtime dependency list.
 
 ## Conda distribution
 
-The `rustamps` 0.3.0 development-channel Conda package is the same standalone
+The `rustamps` 0.4.0 development-channel Conda package is the same standalone
 Rust CLI, not a Python binding or environment for the retained oracle. It has
 no Python, system HDF5, SNAPHU, or external scientific-program requirement. A
 clean installation and runtime-boundary check is:
 
 ```bash
-conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.3.0
+conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.4.0
 conda activate rustamps
 rustamps --version
 rustamps describe-backends

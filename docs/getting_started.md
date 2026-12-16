@@ -6,14 +6,14 @@ programs at runtime.
 
 ## Install with Conda
 
-The `rustamps` 0.3.0 development-channel Conda package installs only the
+The `rustamps` 0.4.0 development-channel Conda package installs only the
 compiled Rust command. It does not install or load Python, a system HDF5
 library, SNAPHU, or another external scientific executable. Create a clean
 environment with the commands below. The pending-stage and acquisition-date
 checks described here are in the current source checkout.
 
 ```bash
-conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.3.0
+conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.4.0
 conda activate rustamps
 rustamps --version
 rustamps describe-backends

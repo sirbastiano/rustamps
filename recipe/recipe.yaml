@@ -1,7 +1,7 @@
 schema_version: 1
 
 context:
-  version: "0.3.0"
+  version: "0.4.0"
   source_url: ${{ env.get("RUSTAMPS_SOURCE_URL", default="") }}
   source_sha256: ${{ env.get("RUSTAMPS_SOURCE_SHA256", default="") }}
 
@@ -48,12 +48,12 @@ tests:
       - rustamps describe-backends
       - if: unix
         then:
-          - test "$(rustamps --version)" = "rustamps 0.3.0"
+          - test "$(rustamps --version)" = "rustamps 0.4.0"
           - "rustamps describe-backends | grep -F '\"runtime_external_dependencies\": []'"
         else:
           - >-
             powershell -NoProfile -Command "$version = (& rustamps --version | Out-String).Trim();
-            if ($version -ne 'rustamps 0.3.0') { exit 1 };
+            if ($version -ne 'rustamps 0.4.0') { exit 1 };
             $data = (& rustamps describe-backends | Out-String | ConvertFrom-Json);
             $property = $data.PSObject.Properties['runtime_external_dependencies'];
             if ($null -eq $property -or -not ($property.Value -is [System.Array]) -or $property.Value.Count -ne 0) { exit 1 }"

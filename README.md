@@ -48,12 +48,12 @@ flowchart LR
 
 ## Install
 
-The Conda development channel provides `rustamps` 0.3.0 for x86_64 and ARM64 on
+The Conda development channel provides `rustamps` 0.4.0 for x86_64 and ARM64 on
 Linux, macOS, and Windows. Windows ARM64 is experimental. The Linux packages
 target glibc 2.17 or newer. The macOS packages target macOS 11 or newer.
 
 ```bash
-conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.3.0
+conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.4.0
 conda activate rustamps
 rustamps --version
 ```

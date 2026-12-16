@@ -1295,7 +1295,7 @@ checksum = "4e27ee8bb91ca0adcf0ecb116293afa12d393f9c2b9b9cd54d33e8078fe19839"
 
 [[package]]
 name = "rustamps"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap",
  "rayon",
@@ -1309,7 +1309,7 @@ dependencies = [
 
 [[package]]
 name = "rustamps-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "delaunator",
  "faer",
@@ -1322,7 +1322,7 @@ dependencies = [
 
 [[package]]
 name = "rustamps-io"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "hdf5-pure",
  "matrw",
@@ -1335,7 +1335,7 @@ dependencies = [
 
 [[package]]
 name = "rustamps-pipeline"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "delaunator",
  "npyz",
@@ -1352,7 +1352,7 @@ dependencies = [
 
 [[package]]
 name = "rustamps-verify"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "num-complex",
  "rustamps-io",
