@@ -87,7 +87,7 @@ bundled with or required by the release binary.
 
 ### Conda package
 
-The Conda distribution is `rustamps` 0.3.0 and contains only the compiled
+The Conda distribution is `rustamps` 0.4.0 and contains only the compiled
 native CLI plus package and license metadata. It must not contain or depend on
 Python, a system HDF5 library, SNAPHU, the oracle tree, or another scientific
 executable. Conda Linux artifacts target glibc and are not interchangeable with
@@ -99,7 +99,7 @@ Build and validate exactly one package for each supported Conda subdirectory:
 For every artifact, create a clean temporary environment and run:
 
 ```bash
-conda create -n rustamps-package-test -c LOCAL_CHANNEL -c conda-forge rustamps=0.3.0
+conda create -n rustamps-package-test -c LOCAL_CHANNEL -c conda-forge rustamps=0.4.0
 conda run -n rustamps-package-test rustamps --version
 conda run -n rustamps-package-test rustamps --help
 conda run -n rustamps-package-test rustamps describe-backends
@@ -108,7 +108,7 @@ conda run -n rustamps-package-test rustamps describe-backends
 Assert that `describe-backends` reports an empty
 `runtime_external_dependencies` list and that the artifact architecture and
 Conda subdirectory match. The Cargo, recipe, source-tag, and installed-command
-versions must agree. Rebuilding 0.3.0 requires incrementing the Conda build
+versions must agree. Rebuilding 0.4.0 requires incrementing the Conda build
 number; do not overwrite an existing artifact.
 
 Authorized uploads publish the exact locally and natively tested artifacts to
@@ -122,7 +122,7 @@ a repository ruleset, and store the key as an environment secret rather than a
 repository secret. Verify the channel with a clean installation:
 
 ```bash
-conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.3.0
+conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.4.0
 conda run -n rustamps rustamps describe-backends
 ```
 

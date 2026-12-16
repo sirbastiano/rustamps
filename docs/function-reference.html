@@ -44,13 +44,13 @@
         <li><a href="https://github.com/sirbastiano/rustamps">GitHub ↗</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.4.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
   <main class="content">
     <div class="breadcrumb">Home / Command reference</div>
     <h1>Every command and flag</h1>
     <p>The standalone <code>rustamps</code> command is the production interface. This reference follows the current Rust CLI declarations. Commands emit JSON on standard output and errors on standard error.</p>
-    <nav class="card" aria-label="Command index"><a href="#global">Global options</a> · <a href="#status">status</a> · <a href="#run">run</a> · <a href="#prep">prep snap</a> · <a href="#verify">verify</a> · <a href="#inspect">Inspection</a> · <a href="#exit">Exit codes</a></nav>
+    <nav class="card" aria-label="Command index"><a href="#global">Global options</a> · <a href="#status">status</a> · <a href="#run">run</a> · <a href="#prep">prep snap</a> · <a href="#params">params</a> · <a href="#verify">verify</a> · <a href="#inspect">Inspection</a> · <a href="#exit">Exit codes</a></nav>
     <section class="card">
       <h2 id="global">Global options</h2>
       <p>Use a configuration file for runtime controls and verification tolerances. Dataset science parameters live in <code>parms.mat</code>. The configuration is loaded before command execution, including inspection commands.</p>
@@ -78,7 +78,7 @@
       <tr><td><code>--dataset</code></td><td>Required path</td><td>Writable dataset root containing prepared patches or applicable merged products.</td></tr>
       <tr><td><code>--start-step</code></td><td>Integer 0–8. Default 1.</td><td>0 resumes from existing state. Positive values request recomputation.</td></tr>
       <tr><td><code>--end-step</code></td><td>Integer 1–8. Default 8.</td><td>Inclusive final stage. Must be at least start-step.</td></tr>
-      <tr><td><code>--dry-run</code></td><td>Flag. Default false.</td><td>Return the planned stages without modifying the dataset.</td></tr>
+      <tr><td><code>--dry-run</code></td><td>Flag. Default false.</td><td>Return the planned stages without modifying the dataset. Pending <code>params.ini</code> changes are reported, not written.</td></tr>
       <tr><td><code>--cpu-workers</code></td><td>Non-negative integer. Default from configuration.</td><td>Override runtime.cpu_workers for this run. 0 uses the available CPU budget.</td></tr></tbody></table></div>
     </section>
 <div class="warning"><strong>Rerun effects</strong>
@@ -99,6 +99,24 @@
       <tr><td><code>--force</code></td><td>Flag. Default false.</td><td>Replace existing target patch directories, including their prior stage outputs.</td></tr></tbody></table></div>
     </section>
 <p>Prepared phase columns retain their date pairs in <code>pscands.1.acquisitions</code>. Keep this file with <code>pscands.1.ph</code>. See <a href="inputs.html">Input layout</a> for rasters and metadata.</p>
+    <section class="card">
+      <h2 id="params">params — read and edit processing parameters</h2>
+      <p>The equivalent of StaMPS <code>getparm</code> and <code>setparm</code> for <code>parms.mat</code>. Run from a patch directory, it edits the dataset's <code>parms.mat</code> and shows that patch's <code>localparms.mat</code> overrides, as the stages see them. <code>get</code> prints the bare value; <code>list</code> prints a table, or JSON with <code>--json</code>; <code>set</code> and <code>apply</code> report the changes and the earliest stage to rerun on standard error.</p>
+      <pre><code>rustamps params set --dataset /data/run scla_deramp y
+rustamps params set --dataset /data/run clap_win=16 "ref_lon=[12.4 12.6]"
+rustamps params get --dataset /data/run scla_deramp
+rustamps params list --dataset /data/run</code></pre>
+      <div class="table-wrap"><table><thead>
+      <tr><th>Subcommand or flag</th><th>Value / default</th><th>Behavior</th></tr></thead><tbody>
+      <tr><td><code>--dataset</code></td><td>Path. Default the current directory.</td><td>Dataset or patch directory. <code>parms.mat</code> is looked up there, then in the parent directory.</td></tr>
+      <tr><td><code>list</code></td><td><code>--all</code>, <code>--json</code></td><td>Every parameter rustamps reads, with its value and source: default, parms, or localparms. <code>--all</code> adds keys the native stages ignore.</td></tr>
+      <tr><td><code>get NAME</code></td><td>Parameter name, case-insensitive</td><td>Print the effective value.</td></tr>
+      <tr><td><code>set</code></td><td><code>NAME VALUE</code> or any number of <code>NAME=VALUE</code></td><td>Check and write the values. Values the native stages reject (for example <code>small_baseline_flag=y</code>) and unknown names are refused. Writing a default for a missing key is a no-op.</td></tr>
+      <tr><td><code>set --force</code></td><td>Flag. Default false.</td><td>Write refused values and unknown names anyway.</td></tr>
+      <tr><td><code>init</code></td><td><code>--defaults</code>, <code>--output PATH</code> or <code>-</code>, <code>--force</code></td><td>Write <code>params.ini</code> next to <code>parms.mat</code> with every parameter, its current value, description, default, and stages. <code>--defaults</code> uses the defaults; <code>configs/params.ini</code> is that file. An existing file needs <code>--force</code>.</td></tr>
+      <tr><td><code>apply</code></td><td><code>--file PATH</code>, <code>--dry-run</code></td><td>Write the values of <code>params.ini</code> into <code>parms.mat</code>. Errors name the file line.</td></tr></tbody></table></div>
+      <p>While <code>params.ini</code> exists it takes precedence: <code>run</code> applies it before the first stage, and <code>set</code> updates it as well as <code>parms.mat</code>. Flags are <code>y</code>/<code>n</code>, lists <code>[a b]</code>, <code>[]</code> is empty, <code>inf</code>, <code>-inf</code> and <code>nan</code> are allowed, and indices are one-based. <code>heading</code> and <code>lambda</code> come from <code>prep snap</code> and are commented out in <code>params.ini</code>. See <a href="configuration.html#parameters">Configuration</a> for the parameters by stage.</p>
+    </section>
     <section class="card">
       <h2 id="verify">verify — compare scientific artifacts</h2>
       <p>Compare recognized MAT artifacts in the golden tree with matching run artifacts. The golden tree defines the comparison set. This command checks agreement with that reference, not the physical validity of the reference.</p>

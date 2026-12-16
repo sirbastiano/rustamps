@@ -4,7 +4,16 @@ Changes that affect scientific output, artifacts, or the supported workflow.
 Parity statements refer to the reference run `InSAR_dataset_test`
 (Hugging Face revision `cabed239`) and StaMPS revision `c159eb8`.
 
-## Unreleased
+## 0.4.0
+
+### Parameters
+
+- New `rustamps params` command reads and edits `parms.mat` (`list`, `get`,
+  `set`, `init`, `apply`). It checks value types and refuses values the native
+  stages reject.
+- An editable `params.ini` lists every parameter with its description and
+  default. `rustamps run` writes it into `parms.mat` before the first stage.
+  `configs/params.ini` holds the defaults.
 
 ### Oracle dependencies
 

@@ -44,19 +44,19 @@
         <li><a href="https://github.com/sirbastiano/rustamps">GitHub ↗</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.4.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
   <main class="content">
-    <p class="callout">These pages describe the current 0.3.0 source tree. Published 0.3.0 packages can predate the unreleased integrity fixes. Build the current checkout to use those fixes.</p>
+    <p class="callout">These pages describe the 0.4.0 source tree. Conda packages appear on the development channel once the <span class="code-inline">v0.4.0</span> tag is built and published; until then, build the current checkout.</p>
     <div class="breadcrumb">Home / Installation</div>
     <h1>Install the native Rust binary</h1>
     <p>The production package is the root Cargo package. A source build requires Rust 1.89 or newer. A Conda installation uses a compiled binary and needs no Rust toolchain.</p>
 
     <section class="card">
       <h2>Conda package</h2>
-      <p>The <span class="code-inline">rustamps</span> 0.3.0 development-channel Conda package contains only the native Rust CLI. It does not install Python, a system HDF5 library, SNAPHU, or another external scientific executable.</p>
+      <p>The <span class="code-inline">rustamps</span> 0.4.0 development-channel Conda package contains only the native Rust CLI. It does not install Python, a system HDF5 library, SNAPHU, or another external scientific executable.</p>
       <p>Install and smoke-test it in a clean environment:</p>
-      <pre><code class="language-bash">conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.3.0
+      <pre><code class="language-bash">conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.4.0
 conda activate rustamps
 rustamps --version
 rustamps describe-backends</code></pre>
@@ -100,7 +100,7 @@ rustamps describe-backends</code></pre>
       <pre><code>conda list -n rustamps rustamps
 conda update -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps
 conda run -n rustamps rustamps --version</code></pre>
-      <p>The update command selects an available package from the configured channels. Review Conda's proposed version and dependency changes before accepting. A version pin can keep the environment on 0.3.0. For reproducible work, retain the exact package list with <code>conda list -n rustamps --explicit</code> and test an upgrade in a separate environment before using it on a retained run.</p>
+      <p>The update command selects an available package from the configured channels. Review Conda's proposed version and dependency changes before accepting. A version pin can keep the environment on 0.4.0. For reproducible work, retain the exact package list with <code>conda list -n rustamps --explicit</code> and test an upgrade in a separate environment before using it on a retained run.</p>
       <p>To remove only the CLI package, use <code>conda remove -n rustamps rustamps</code> and review the removal plan. Keep dataset and result directories outside the environment directory.</p>
       <h3>Source maintenance</h3>
       <p>In the intended checkout, inspect <code>git status</code> and select the source revision you want to install. Preserve local changes. Install that revision with the locked dependency graph.</p>

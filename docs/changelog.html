@@ -47,7 +47,7 @@
         <li><a href="https://github.com/sirbastiano/rustamps">GitHub ↗</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.4.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
 
   <main class="content">
@@ -60,7 +60,13 @@
     <span class="code-inline">cabed239</span>) and StaMPS revision
     <span class="code-inline">c159eb8</span>.</p>
 
-    <h2>Unreleased</h2>
+    <h2>0.4.0</h2>
+
+    <h3>Parameters</h3>
+    <ul>
+      <li>New <span class="code-inline">rustamps params</span> command reads and edits <span class="code-inline">parms.mat</span> (<span class="code-inline">list</span>, <span class="code-inline">get</span>, <span class="code-inline">set</span>, <span class="code-inline">init</span>, <span class="code-inline">apply</span>). It checks value types and refuses values the native stages reject.</li>
+      <li>An editable <span class="code-inline">params.ini</span> lists every parameter with its description and default. <span class="code-inline">rustamps run</span> writes it into <span class="code-inline">parms.mat</span> before the first stage. <span class="code-inline">configs/params.ini</span> holds the defaults.</li>
+    </ul>
 
     <h3>Python oracle dependencies</h3>
     <p>The oracle now locks anyio 4.16.0, certifi 2026.11.20, filelock 4.3.2,

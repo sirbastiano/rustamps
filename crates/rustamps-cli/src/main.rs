@@ -1,4 +1,5 @@
 mod commands;
+mod params;
 
 use std::path::PathBuf;
 
@@ -46,6 +47,8 @@ enum Command {
         final_products_only: bool,
     },
     Prep(PrepArgs),
+    /// Read and edit processing parameters (parms.mat, params.ini).
+    Params(params::ParamsArgs),
     ListLegacy {
         #[arg(long, env = "STAMPS_ROOT")]
         stamps_root: PathBuf,
@@ -102,6 +105,7 @@ fn run() -> Result<(), String> {
             ..
         } => commands::verify(run, golden, config, through_stage, final_products_only),
         Command::Prep(args) => commands::prep(args),
+        Command::Params(args) => params::params(args),
         Command::ListLegacy { stamps_root } => commands::list_legacy(stamps_root),
         Command::DescribeInputs {
             stage,

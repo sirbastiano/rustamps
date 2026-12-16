@@ -43,7 +43,7 @@ def test_cargo_root_is_the_only_installable_product() -> None:
     assert "autolib = false" in CARGO
     assert "autobins = false" in CARGO
     assert 'name = "rustamps"' in CARGO
-    assert 'version = "0.3.0"' in CARGO
+    assert 'version = "0.4.0"' in CARGO
     assert 'path = "crates/rustamps-cli/src/main.rs"' in CARGO
     for crate in ("core", "io", "pipeline", "verify"):
         assert f'"crates/rustamps-{crate}"' in CARGO
@@ -135,11 +135,11 @@ def test_conda_file_is_oracle_only_not_a_build_surface() -> None:
     assert "wheel" not in ENVIRONMENT
 
 
-def test_release_surfaces_publish_rustamps_0_3_0() -> None:
-    assert 'version: "0.3.0"' in RECIPE
+def test_release_surfaces_publish_rustamps_0_4_0() -> None:
+    assert 'version: "0.4.0"' in RECIPE
     assert "name: rustamps" in RECIPE
     assert "rustamps --version" in RECIPE
-    assert "rustamps 0.3.0" in RECIPE
+    assert "rustamps 0.4.0" in RECIPE
     assert "https://github.com/sirbastiano/rustamps" in RECIPE
     assert "RUSTAMPS_SOURCE_URL" in RECIPE
     assert "PYSTAMPS_SOURCE_URL" not in RECIPE
@@ -161,7 +161,7 @@ def test_current_docs_define_native_install_and_release() -> None:
         assert create < activate < first_cli
 
     assert "# Rustamps" in README
-    assert "`rustamps` 0.3.0" in README
+    assert "`rustamps` 0.4.0" in README
     assert "rustamps --help" in README
     assert "Standalone Rust implementation" in README
     assert "cargo install --path ." in README

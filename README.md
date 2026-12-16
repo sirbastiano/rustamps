@@ -48,12 +48,12 @@ flowchart LR
 
 ## Install
 
-The Conda development channel provides `rustamps` 0.3.0 for x86_64 and ARM64 on
+The Conda development channel provides `rustamps` 0.4.0 for x86_64 and ARM64 on
 Linux, macOS, and Windows. Windows ARM64 is experimental. The Linux packages
 target glibc 2.17 or newer. The macOS packages target macOS 11 or newer.
 
 ```bash
-conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.3.0
+conda create -n rustamps -c sirbastiano/label/dev -c conda-forge rustamps=0.4.0
 conda activate rustamps
 rustamps --version
 ```
@@ -96,6 +96,22 @@ Preparation reads the rasters and writes candidate files into patch directories.
 Supply `--master-date YYYYMMDD` if the reference date is ambiguous. For a dataset
 that already has prepared patches, start with `status`. The dry run lists planned
 stages and their completion files.
+
+## Change processing parameters
+
+Processing parameters keep their StaMPS names in `parms.mat`. Edit them with
+`rustamps params`, the equivalent of `getparm`/`setparm`:
+
+```bash
+rustamps params set --dataset /data/run scla_deramp y
+rustamps params list --dataset /data/run
+```
+
+To edit them all in one file, write `params.ini` with
+`rustamps params init --dataset /data/run` and change it. `rustamps run`
+applies it to `parms.mat` before the first stage. Each entry lists its
+default and the stages that read it.
+[`configs/params.ini`](configs/params.ini) holds the defaults.
 
 ## Process and resume
 

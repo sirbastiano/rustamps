@@ -44,7 +44,7 @@
         <li><a href="https://github.com/sirbastiano/rustamps">GitHub ↗</a></li>
       </ul></div>
     </nav>
-    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.3.0 source</strong><br />Native Rust · Apache-2.0</div>
+    <div class="sidebar-footer"><span class="status-dot"></span><strong>0.4.0 source</strong><br />Native Rust · Apache-2.0</div>
   </aside>
   <main class="content">
     <div class="breadcrumb">Home / Configuration</div>
@@ -148,7 +148,7 @@ tolerance:
     </section>
 
     <section class="card">
-      <h2>Scientific MAT parameters</h2>
+      <h2 id="parameters">Scientific MAT parameters</h2>
       <p><span class="code-inline">parms.mat</span> is normally created or retained with the dataset. For patch stages, <span class="code-inline">PATCH_N/localparms.mat</span> overlays the shared parameters; for merged stages, a dataset-root <span class="code-inline">localparms.mat</span> overlays them. Values are case-insensitive where shown as named choices. Text flags accept <span class="code-inline">y/yes/true/1</span> and <span class="code-inline">n/no/false/0</span>; a numeric MAT scalar is not a flag encoding.</p>
       <div class="table-wrap"><table>
         <thead><tr><th>Stage</th><th>Common supported keys and defaults</th><th>What they change</th></tr></thead>
@@ -162,6 +162,15 @@ tolerance:
           <tr><td>8 — noise</td><td><span class="code-inline">scn_time_win=365 d</span>, <span class="code-inline">scn_wavelength=100 m</span>, <span class="code-inline">scn_deramp_ifg=""</span>, <span class="code-inline">scn_kriging_flag=false</span></td><td>Temporal high-pass, spatial low-pass, and optional plane removal. Kriging is unsupported.</td></tr>
         </tbody>
       </table></div>
+      <h3>Change a parameter</h3>
+      <p>Use <span class="code-inline">rustamps params</span> instead of MATLAB <span class="code-inline">setparm</span>. To change one value:</p>
+      <pre><code>rustamps params set --dataset /data/run scla_deramp y
+rustamps run --dataset /data/run --start-step 6 --end-step 8</code></pre>
+      <p>To keep all settings in one editable file, write <span class="code-inline">params.ini</span> next to <span class="code-inline">parms.mat</span>, change it, and run. <span class="code-inline">rustamps run</span> writes it into <span class="code-inline">parms.mat</span> before the first stage. Each entry lists its description, default, and the stages that read it; <span class="code-inline">configs/params.ini</span> holds the defaults.</p>
+      <pre><code>rustamps params init --dataset /data/run
+$EDITOR /data/run/params.ini
+rustamps run --dataset /data/run --start-step 2 --end-step 8</code></pre>
+      <p><span class="code-inline">rustamps params list</span> shows every value and whether it comes from the default, <span class="code-inline">parms.mat</span>, or <span class="code-inline">localparms.mat</span>. Values the native stages reject are refused when written. See <a href="function-reference.html#params">params</a> for every flag.</p>
       <div class="warning"><strong>Single-master contract:</strong> keep <span class="code-inline">small_baseline_flag=false</span>. Unsupported branches fail before publication rather than being approximated.</div>
     </section>
 
