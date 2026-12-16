@@ -462,7 +462,10 @@ mod tests {
     #[test]
     fn shipped_default_ini_is_current() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../configs/params.ini");
-        let shipped = fs::read_to_string(&path).unwrap_or_default();
+        // Windows checkouts may convert line endings to CRLF.
+        let shipped = fs::read_to_string(&path)
+            .unwrap_or_default()
+            .replace("\r\n", "\n");
         assert!(
             shipped == default_ini(),
             "configs/params.ini is out of date; regenerate it with \
