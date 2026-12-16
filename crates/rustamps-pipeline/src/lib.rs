@@ -1,6 +1,7 @@
 pub mod config;
 mod invalidation;
 pub mod native;
+pub mod parameters;
 pub mod report;
 pub mod runner;
 pub mod status;

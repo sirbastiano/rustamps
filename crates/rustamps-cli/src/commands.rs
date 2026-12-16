@@ -56,6 +56,7 @@ pub fn run_pipeline_command(
     if let Some(workers) = args.cpu_workers {
         config.runtime.cpu_workers = workers;
     }
+    crate::params::apply_before_run(&args.dataset, args.dry_run)?;
     let context = rustamps_pipeline::PipelineContext {
         dataset_root: args.dataset,
         config,

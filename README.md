@@ -97,6 +97,22 @@ Supply `--master-date YYYYMMDD` if the reference date is ambiguous. For a datase
 that already has prepared patches, start with `status`. The dry run lists planned
 stages and their completion files.
 
+## Change processing parameters
+
+Processing parameters keep their StaMPS names in `parms.mat`. Edit them with
+`rustamps params`, the equivalent of `getparm`/`setparm`:
+
+```bash
+rustamps params set --dataset /data/run scla_deramp y
+rustamps params list --dataset /data/run
+```
+
+To edit them all in one file, write `params.ini` with
+`rustamps params init --dataset /data/run` and change it. `rustamps run`
+applies it to `parms.mat` before the first stage. Each entry lists its
+default and the stages that read it.
+[`configs/params.ini`](configs/params.ini) holds the defaults.
+
 ## Process and resume
 
 ```bash

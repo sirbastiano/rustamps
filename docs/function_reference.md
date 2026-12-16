@@ -57,6 +57,46 @@ Each prepared patch includes `pscands.1.acquisitions`, which records the date pa
 Defaults are amplitude dispersion `0.4`, one range patch, one azimuth patch,
 and 50-pixel overlaps. Use `--force` to replace an existing target patch directory. Its prior stage outputs are replaced with the new prepared inputs.
 
+### `rustamps params`
+
+Read and edit the processing parameters in `parms.mat`, the StaMPS
+`getparm`/`setparm` equivalent. Every subcommand takes `--dataset DIR`
+(default: the current directory). From a patch directory it edits the
+dataset's `parms.mat` and shows the patch's `localparms.mat` overrides, as the
+stages see them.
+
+```text
+rustamps params list  [--dataset DIR] [--all] [--json]
+rustamps params get   NAME [--dataset DIR]
+rustamps params set   NAME VALUE | NAME=VALUE... [--dataset DIR] [--force]
+rustamps params init  [--dataset DIR] [--defaults] [--output PATH|-] [--force]
+rustamps params apply [--dataset DIR] [--file PATH] [--dry-run]
+```
+
+```bash
+rustamps params set --dataset DATASET scla_deramp y
+rustamps params set --dataset DATASET clap_win=16 "ref_lon=[12.4 12.6]"
+rustamps params get --dataset DATASET scla_deramp
+```
+
+- `list` prints each parameter rustamps reads, its value, and whether it comes
+  from the default, `parms.mat`, or `localparms.mat`. `--all` adds keys the
+  native stages ignore; `--json` prints the same as JSON.
+- `set` checks the value type and refuses values the native stages reject,
+  such as `small_baseline_flag=y`, and names rustamps does not read. `--force`
+  writes them anyway. It prints the earliest stage to rerun from.
+- `init` writes `params.ini` next to `parms.mat`, holding every parameter with
+  its current value, a description, and its default. `--defaults` writes the
+  defaults instead; [`configs/params.ini`](../configs/params.ini) is that file.
+- `apply` writes a `params.ini` into `parms.mat` and reports what changed.
+
+While `params.ini` exists, `rustamps run` applies it before the first stage
+(`--dry-run` only reports the changes), and `params set` updates it too, so the
+two files stay in step. Values follow the StaMPS names: flags are `y`/`n`,
+lists `[a b]`, `[]` is empty, `inf`/`-inf`/`nan` are allowed, and indices are
+one-based. `heading` and `lambda` are written by `prep snap` and appear
+commented out in `params.ini`.
+
 ### `rustamps verify`
 
 Compare recognized MAT files found in the golden dataset with the corresponding run files.

@@ -62,6 +62,12 @@
 
     <h2>Unreleased</h2>
 
+    <h3>Parameters</h3>
+    <ul>
+      <li>New <span class="code-inline">rustamps params</span> command reads and edits <span class="code-inline">parms.mat</span> (<span class="code-inline">list</span>, <span class="code-inline">get</span>, <span class="code-inline">set</span>, <span class="code-inline">init</span>, <span class="code-inline">apply</span>). It checks value types and refuses values the native stages reject.</li>
+      <li>An editable <span class="code-inline">params.ini</span> lists every parameter with its description and default. <span class="code-inline">rustamps run</span> writes it into <span class="code-inline">parms.mat</span> before the first stage. <span class="code-inline">configs/params.ini</span> holds the defaults.</li>
+    </ul>
+
     <h3>Python oracle dependencies</h3>
     <p>The oracle now locks anyio 4.16.0, certifi 2026.11.20, filelock 4.3.2,
     and Pillow 13.0.0. These updates address the advisory ranges reported for

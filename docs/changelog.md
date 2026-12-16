@@ -6,6 +6,15 @@ Parity statements refer to the reference run `InSAR_dataset_test`
 
 ## Unreleased
 
+### Parameters
+
+- New `rustamps params` command reads and edits `parms.mat` (`list`, `get`,
+  `set`, `init`, `apply`). It checks value types and refuses values the native
+  stages reject.
+- An editable `params.ini` lists every parameter with its description and
+  default. `rustamps run` writes it into `parms.mat` before the first stage.
+  `configs/params.ini` holds the defaults.
+
 ### Oracle dependencies
 
 - Updated the locked oracle packages to anyio 4.16.0, certifi 2026.11.20,
